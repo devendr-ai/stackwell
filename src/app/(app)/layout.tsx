@@ -1,6 +1,8 @@
 import Link from "next/link";
+import { after } from "next/server";
 import { Suspense } from "react";
 import { Flash, NavLinks, type NavItem } from "@/components/client";
+import { lazyTick } from "@/jobs/handlers";
 import { requireUser } from "@/lib/session";
 import { unreadCount } from "@/notifications/service";
 import { logoutAction } from "../(auth)/actions";
@@ -8,6 +10,8 @@ import { logoutAction } from "../(auth)/actions";
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
   const unread = await unreadCount(user.id);
+  // On serverless hosting there is no long-lived ticker; keep jobs moving after the response is sent.
+  if (process.env.VERCEL) after(lazyTick);
   const items: NavItem[] = [
     { href: "/dashboard", label: "Overview" },
     { href: "/wallet", label: "Wallet" },

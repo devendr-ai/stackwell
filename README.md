@@ -60,6 +60,17 @@ More detail: [docs/STATUS.md](docs/STATUS.md).
 - `GET /api/health` reports database and job-queue health.
 - Secrets live only in environment variables. `.env*` files and `.data/` are git-ignored.
 
+## Deploying to Vercel + Neon
+
+1. Import the GitHub repository into Vercel (framework: Next.js). `vercel.json` sets the build command to `npm run vercel-build`, which applies database migrations and then builds.
+2. Add a Neon Postgres database from the Vercel Marketplace, or set `DATABASE_URL` yourself. Use the **pooled** connection string.
+3. Set environment variables: `APP_ENCRYPTION_KEY`, `CRON_SECRET`, `APP_URL`, `ADMIN_EMAILS`, and optionally `SIGNUP_ALLOWED_EMAILS` to make the site invite-only.
+4. Deploy. The sample catalog is published on the first request.
+
+Background jobs on Vercel: there is no long-lived process, so the in-process ticker is off. Jobs run from a daily Vercel Cron (`vercel.json`) and from a throttled after-response pass whenever a signed-in user loads a page. Vercel's free plan allows cron at most once a day; on a paid plan, raise the schedule (for example `*/15 * * * *`).
+
+Preview deployments share the production database unless you give them their own `DATABASE_URL`.
+
 ## License
 
 No license has been chosen for this repository yet, which means default copyright applies. Add a `LICENSE` file before accepting contributions or reuse.

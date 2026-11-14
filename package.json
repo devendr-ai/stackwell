@@ -12,7 +12,8 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx --conditions=react-server scripts/migrate.ts",
     "seed": "tsx --conditions=react-server scripts/seed-demo.ts",
-    "worker": "tsx --conditions=react-server scripts/worker.ts"
+    "worker": "tsx --conditions=react-server scripts/worker.ts",
+    "vercel-build": "tsx --conditions=react-server scripts/migrate.ts && next build"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.16",

@@ -24,8 +24,12 @@ async function create(): Promise<DB> {
     const { Pool } = await import("pg");
     const { drizzle } = await import("drizzle-orm/node-postgres");
     const { migrate } = await import("drizzle-orm/node-postgres/migrator");
-    const db = drizzle(new Pool({ connectionString: url, max: 10 }), { schema });
-    if (process.env.DB_AUTO_MIGRATE !== "false") await migrate(db, { migrationsFolder: MIGRATIONS });
+    // Serverless instances each hold their own pool, so keep it small there and use the provider's pooled connection string.
+    const serverless = !!process.env.VERCEL;
+    const db = drizzle(new Pool({ connectionString: url, max: serverless ? 3 : 10, idleTimeoutMillis: serverless ? 10_000 : 30_000 }), { schema });
+    // On Vercel, migrations run once in the build step (`npm run vercel-build`), not on every cold start.
+    const auto = process.env.STACKWELL_MIGRATE === "1" || (process.env.DB_AUTO_MIGRATE ?? (process.env.VERCEL ? "false" : "true")) !== "false";
+    if (auto) await migrate(db, { migrationsFolder: MIGRATIONS });
     return db as unknown as DB;
   }
   if (process.env.NODE_ENV === "production" && process.env.STACKWELL_ALLOW_EMBEDDED_DB !== "true") {

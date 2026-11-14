@@ -10,10 +10,15 @@ const logTransport: EmailTransport = {
   name: "log",
   simulated: true,
   async send(msg) {
-    const dir = path.join(process.cwd(), ".data", "outbox");
-    fs.mkdirSync(dir, { recursive: true });
-    const file = path.join(dir, `${new Date().toISOString().replace(/[:.]/g, "-")}-${crypto.randomUUID().slice(0, 8)}.txt`);
-    fs.writeFileSync(file, `To: ${msg.to}\nSubject: ${msg.subject}\nX-Stackwell-Transport: log (simulated, not sent)\n\n${msg.text}\n`);
+    try {
+      const dir = path.join(process.cwd(), ".data", "outbox");
+      fs.mkdirSync(dir, { recursive: true });
+      const file = path.join(dir, `${new Date().toISOString().replace(/[:.]/g, "-")}-${crypto.randomUUID().slice(0, 8)}.txt`);
+      fs.writeFileSync(file, `To: ${msg.to}\nSubject: ${msg.subject}\nX-Stackwell-Transport: log (simulated, not sent)\n\n${msg.text}\n`);
+    } catch {
+      // Read-only filesystem (serverless). Record that a message was simulated without logging its contents or recipient.
+      console.info(`[email] simulated delivery, not sent: "${msg.subject}"`);
+    }
   },
 };
 

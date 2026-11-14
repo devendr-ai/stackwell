@@ -17,6 +17,9 @@ export const DEFAULT_NOTIFICATIONS: NotificationPrefs = {
 const SESSION_DAYS = 30;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const normEmail = (e: string) => e.trim().toLowerCase();
+const list = (v: string | undefined) => (v ?? "").split(",").map(normEmail).filter(Boolean);
+/** When SIGNUP_ALLOWED_EMAILS is set, only those addresses (and admins) may create an account. Unset = open signup. */
+export const signupAllowlist = () => list(process.env.SIGNUP_ALLOWED_EMAILS);
 const adminEmails = () => (process.env.ADMIN_EMAILS ?? "").split(",").map(normEmail).filter(Boolean);
 
 /** Fixed-window limiter in the database so it holds across instances. */
@@ -34,6 +37,8 @@ export async function signUp(input: { email: string; name: string; password: str
   const name = input.name.trim();
   if (!EMAIL_RE.test(email)) throw new AuthError("Enter a valid email address.");
   if (name.length < 1 || name.length > 80) throw new AuthError("Enter your name.");
+  const allowed = signupAllowlist();
+  if (allowed.length && !allowed.includes(email) && !adminEmails().includes(email)) throw new AuthError("Sign-ups are limited to invited email addresses on this site.");
   if (input.password.length < 10) throw new AuthError("Password must be at least 10 characters.");
   if (input.password.length > 200) throw new AuthError("Password is too long.");
   const db = await getDb();

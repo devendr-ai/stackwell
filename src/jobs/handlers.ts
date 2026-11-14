@@ -57,6 +57,20 @@ export async function tick(now = new Date()) {
   return { scheduled, ...ran };
 }
 
+const lazy = globalThis as unknown as { __stackwellLastLazyTick?: number };
+const LAZY_TICK_MS = 10 * 60_000;
+
+/**
+ * Serverless fallback: run a scheduler pass at most every 10 minutes per instance, triggered by normal traffic.
+ * Safe to overlap with cron or other instances because scheduling and job claiming are idempotent.
+ */
+export async function lazyTick() {
+  const now = Date.now();
+  if (lazy.__stackwellLastLazyTick && now - lazy.__stackwellLastLazyTick < LAZY_TICK_MS) return;
+  lazy.__stackwellLastLazyTick = now;
+  try { await tick(); } catch (e) { console.error("[jobs] lazy tick failed", e); }
+}
+
 /** Run a reminder scan for one user right away (used after sign-in so the inbox is never empty by accident). */
 export async function scanNow(userId: string) {
   const [u] = await (await getDb()).select({ id: s.users.id }).from(s.users).where(eq(s.users.id, userId));

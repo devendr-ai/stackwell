@@ -41,6 +41,14 @@ describe("authentication", () => {
     expect(await userForToken("forged-token")).toBeNull();
   });
 
+  it("limits sign-up to invited addresses when an allowlist is set", async () => {
+    process.env.SIGNUP_ALLOWED_EMAILS = "Invited@Example.test, other@example.test";
+    try {
+      await expect(signUp({ email: "stranger@example.test", name: "S", password: "correct horse battery" })).rejects.toThrow(/invited/);
+      expect((await signUp({ email: "invited@example.test", name: "I", password: "correct horse battery" })).email).toBe("invited@example.test");
+    } finally { delete process.env.SIGNUP_ALLOWED_EMAILS; }
+  });
+
   it("enforces password length, unique email, and login rate limits", async () => {
     await expect(signUp({ email: "short@example.test", name: "S", password: "short" })).rejects.toThrow(/at least 10/);
     const email = `dupe-${Date.now()}@example.test`;
