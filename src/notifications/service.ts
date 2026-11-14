@@ -1,0 +1,137 @@
+import "server-only";
+import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { getDb, schema } from "@/db";
+import type { NotificationPrefs } from "@/db/schema";
+import { daysBetween, today } from "@/domain/dates";
+import { getSettings } from "@/services/accounts";
+import { benefitsOverview, listTrackers, renewals } from "@/services/benefits";
+import { listOffers } from "@/services/offers";
+import { getWallet } from "@/services/wallet";
+import { emailTransport } from "./email";
+
+const s = schema;
+type Category = keyof NotificationPrefs["categories"];
+export interface NewNotification { category: Category; title: string; body: string; link?: string; dedupeKey: string }
+
+/**
+ * Create an in-app notification, once per dedupe key. Respects the user's category preferences.
+ * Email is only *requested* here (email_state = pending); sending happens in a separate job so a mail
+ * failure can never affect the notification itself or any financial data.
+ */
+export async function notify(userId: string, n: NewNotification): Promise<boolean> {
+  const settings = await getSettings(userId);
+  const prefs = settings.notifications;
+  if (!prefs.categories[n.category]) return false;
+  if (!prefs.inApp && !prefs.email) return false;
+  const db = await getDb();
+  const res = await db.insert(s.notifications).values({ userId, category: n.category, title: n.title.slice(0, 140), body: n.body.slice(0, 600), link: n.link ?? null, dedupeKey: n.dedupeKey, emailState: prefs.email ? "pending" : "not_requested" })
+    .onConflictDoNothing({ target: [s.notifications.userId, s.notifications.dedupeKey] }).returning({ id: s.notifications.id });
+  return res.length > 0;
+}
+
+const $ = (cents: number) => `$${(cents / 100).toFixed(cents % 100 === 0 ? 0 : 2)}`;
+const inDays = (n: number) => (n <= 0 ? "today" : n === 1 ? "tomorrow" : `in ${n} days`);
+
+/**
+ * Scan one user's wallet for upcoming deadlines and create reminders. Idempotent: every reminder has a
+ * dedupe key tied to the specific deadline, so running this any number of times produces each reminder once.
+ */
+export async function scanReminders(userId: string, on = today()): Promise<number> {
+  const prefs = (await getSettings(userId)).notifications;
+  let created = 0;
+  const add = async (n: NewNotification) => { if (await notify(userId, n)) created++; };
+
+  if (prefs.categories.offers) {
+    for (const o of await listOffers(userId, { state: "open" })) {
+      if (!o.expiresOn) continue;
+      const left = daysBetween(on, o.expiresOn);
+      if (left < 0 || left > (o.reminderDays ?? prefs.offerLeadDays)) continue;
+      await add({ category: "offers", title: `${o.merchant} offer expires ${inDays(left)}`, body: `${o.state === "activated" ? "Activated" : "Not yet activated"} on ${o.cardName}. Expires ${o.expiresOn}.`, link: "/offers", dedupeKey: `offer-exp:${o.id}:${o.expiresOn}` });
+    }
+  }
+  if (prefs.categories.benefits) {
+    for (const b of await benefitsOverview(userId, on)) {
+      if (b.hidden || !b.status.available || !b.status.trackable || !b.status.period || b.status.daysLeft == null || !b.status.remainingCents) continue;
+      if (b.status.daysLeft > (b.reminderDays ?? prefs.benefitLeadDays)) continue;
+      await add({ category: "benefits", title: `${$(b.status.remainingCents)} of ${b.benefit.name} resets ${inDays(b.status.daysLeft)}`, body: `${b.item.displayName}: ${$(b.status.remainingCents)} unused for ${b.status.period.label}.`, link: "/benefits", dedupeKey: `benefit:${b.item.uc.id}:${b.benefit.key}:${b.status.period.end}` });
+    }
+    for (const r of await renewals(userId, on)) {
+      if (!r.date || r.daysLeft == null || r.daysLeft > 30 || r.item.card.annualFeeCents === 0) continue;
+      await add({ category: "benefits", title: `${r.item.displayName} annual fee ${inDays(r.daysLeft)}`, body: `${$(r.item.card.annualFeeCents)} annual fee is expected around ${r.date}, based on the open date you entered. A good time to review whether the card still earns its keep.`, link: `/wallet/${r.item.uc.id}`, dedupeKey: `renewal:${r.item.uc.id}:${r.date}` });
+    }
+  }
+  if (prefs.categories.bonuses) {
+    for (const t of await listTrackers(userId, on)) {
+      if (t.state !== "in_progress" && t.state !== "at_risk") continue;
+      if (t.daysLeft > prefs.bonusLeadDays || t.remainingCents === 0) continue;
+      await add({ category: "bonuses", title: `${$(t.remainingCents)} left to spend ${inDays(t.daysLeft)}: ${t.tracker.title}`, body: `${t.cardName}: ${$(t.spentCents)} of ${$(t.tracker.spendRequiredCents)} so far. Deadline ${t.tracker.deadline}.`, link: "/benefits#trackers", dedupeKey: `tracker:${t.tracker.id}:${t.tracker.deadline}` });
+    }
+  }
+  if (prefs.categories.payments) {
+    for (const w of await getWallet(userId)) {
+      const { uc } = w;
+      if (!uc.isActive || !uc.dueDate || !uc.statementBalanceCents || uc.autopay === "statement" || uc.autopay === "full") continue;
+      const left = daysBetween(on, uc.dueDate);
+      if (left < 0 || left > prefs.paymentLeadDays) continue;
+      const asOf = uc.snapshotUpdatedAt ? ` Balance as of ${uc.snapshotUpdatedAt.toISOString().slice(0, 10)} (${uc.dataSource === "manual" ? "entered manually" : "last sync"}).` : "";
+      await add({ category: "payments", title: `${w.displayName} payment due ${inDays(left)}`, body: `Statement balance ${$(uc.statementBalanceCents)} due ${uc.dueDate}.${asOf} Autopay is ${uc.autopay === "unknown" ? "not confirmed" : uc.autopay}.`, link: `/wallet/${uc.id}`, dedupeKey: `due:${uc.id}:${uc.dueDate}` });
+    }
+  }
+  return created;
+}
+
+export async function listNotifications(userId: string, limit = 60) {
+  const db = await getDb();
+  return db.select().from(s.notifications).where(eq(s.notifications.userId, userId)).orderBy(desc(s.notifications.createdAt)).limit(limit);
+}
+
+export async function unreadCount(userId: string): Promise<number> {
+  const db = await getDb();
+  const [r] = await db.select({ n: sql<number>`count(*)::int` }).from(s.notifications).where(and(eq(s.notifications.userId, userId), isNull(s.notifications.readAt)));
+  return r?.n ?? 0;
+}
+
+export async function markRead(userId: string, id: string | "all") {
+  const db = await getDb();
+  await db.update(s.notifications).set({ readAt: new Date() }).where(and(eq(s.notifications.userId, userId), isNull(s.notifications.readAt), id === "all" ? undefined : eq(s.notifications.id, id)));
+}
+
+const FREQ_HOURS = { instant: 0, daily: 22, weekly: 24 * 7 - 2 } as const;
+
+/**
+ * Deliver pending notification emails for one user as a single message, honoring their frequency setting.
+ * Throws on transport failure so the job queue retries; notifications stay `pending` and nothing else changes.
+ */
+export async function deliverEmail(userId: string, now = new Date()): Promise<{ sent: number; skipped?: string }> {
+  const db = await getDb();
+  const settings = await getSettings(userId);
+  if (!settings.notifications.email) return { sent: 0, skipped: "email disabled" };
+  const hours = FREQ_HOURS[settings.notifications.frequency];
+  if (hours > 0 && settings.lastDigestAt && now.getTime() - settings.lastDigestAt.getTime() < hours * 3600_000) return { sent: 0, skipped: "not due" };
+  const pending = await db.select().from(s.notifications).where(and(eq(s.notifications.userId, userId), eq(s.notifications.emailState, "pending"))).orderBy(s.notifications.createdAt).limit(50);
+  if (!pending.length) return { sent: 0, skipped: "nothing pending" };
+  const [user] = await db.select({ email: s.users.email, name: s.users.name }).from(s.users).where(eq(s.users.id, userId));
+  if (!user) return { sent: 0, skipped: "user gone" };
+
+  const base = process.env.APP_URL || "http://localhost:3000";
+  const subject = pending.length === 1 ? pending[0].title : `${pending.length} Stackwell reminders`;
+  const body = [`Hi ${user.name},`, "", ...pending.flatMap((n) => [`• ${n.title}`, `  ${n.body}`, n.link ? `  ${base}${n.link}` : "", ""]), `Change what you receive: ${base}/settings#notifications`].join("\n");
+  const transport = emailTransport();
+  const ids = pending.map((n) => n.id);
+  const [out] = await db.insert(s.emailOutbox).values({ userId, toEmail: user.email, subject, body, notificationIds: ids, transport: transport.name }).returning();
+  try {
+    await transport.send({ to: user.email, subject, text: body });
+  } catch (e) {
+    await db.update(s.emailOutbox).set({ status: "failed", error: (e as Error).message.slice(0, 300) }).where(eq(s.emailOutbox.id, out.id));
+    throw new Error(`Email delivery failed: ${(e as Error).message}`);
+  }
+  await db.update(s.emailOutbox).set({ status: "sent", sentAt: now }).where(eq(s.emailOutbox.id, out.id));
+  await db.update(s.notifications).set({ emailState: "sent" }).where(inArray(s.notifications.id, ids));
+  await db.update(s.userSettings).set({ lastDigestAt: now }).where(eq(s.userSettings.userId, userId));
+  return { sent: ids.length };
+}
+
+export async function recentEmails(userId: string, limit = 10) {
+  const db = await getDb();
+  return db.select().from(s.emailOutbox).where(eq(s.emailOutbox.userId, userId)).orderBy(desc(s.emailOutbox.createdAt)).limit(limit);
+}

@@ -1,0 +1,107 @@
+import Link from "next/link";
+import { Submit } from "@/components/client";
+import { Back, Badge, Empty, Field, Notice, PageHeader, SourceBadge } from "@/components/ui";
+import { daysBetween, today } from "@/domain/dates";
+import { listConnections } from "@/integrations/service";
+import { dateShort, inDays, money0 } from "@/lib/format";
+import { requireUser } from "@/lib/session";
+import { describeOfferReward, listOffers, type OfferState } from "@/services/offers";
+import { getWallet } from "@/services/wallet";
+import { createOfferAction, deleteOfferAction, offerFlagAction, offerStatusAction } from "../actions";
+
+export const metadata = { title: "Offers" };
+type SP = { q?: string; card?: string; state?: string; fav?: string; add?: string };
+const STATES: [string, string][] = [["open", "Open"], ["available", "Not activated"], ["activated", "Activated"], ["used", "Used"], ["expired", "Expired"], ["all", "All"]];
+const TONE: Record<OfferState, "good" | "warn" | "neutral" | "danger"> = { activated: "good", available: "warn", used: "neutral", expired: "danger" };
+const LABEL: Record<OfferState, string> = { activated: "Activated", available: "Not activated", used: "Used", expired: "Expired" };
+
+export default async function OffersPage({ searchParams }: { searchParams: Promise<SP> }) {
+  const user = await requireUser();
+  const sp = await searchParams;
+  const state = (STATES.find(([k]) => k === sp.state)?.[0] ?? "open") as OfferState | "all" | "open";
+  const [offers, all, wallet, connections] = await Promise.all([listOffers(user.id, { q: sp.q, cardId: sp.card, state, favorites: sp.fav === "1" }), listOffers(user.id, { state: "all" }), getWallet(user.id), listConnections(user.id)]);
+  const on = today();
+  const qs = new URLSearchParams(Object.entries(sp).filter(([k, v]) => v && k !== "add" && k !== "ok" && k !== "err") as [string, string][]);
+  const back = `/offers${qs.size ? `?${qs}` : ""}`;
+  const canActivate = new Set(wallet.filter((w) => connections.some((c) => c.id === w.uc.connectionId && c.status === "active" && c.scopes.includes("offers_activate"))).map((w) => w.uc.id));
+  const hasSim = all.some((o) => o.source === "sandbox");
+
+  return (
+    <>
+      <PageHeader title="Offers" sub="Card-linked merchant offers across your cards. Activated offers are included in best-card recommendations." />
+      <div className="mb-4 space-y-2">
+        <Notice tone="info" title="Offers are tracked manually">No live issuer offer feed is connected. Add offers you see in your issuer&apos;s app, activate them there, and mark them here. “Mark activated” only records what you did; it does not activate anything with the issuer.</Notice>
+        {hasSim && <Notice tone="warn">Offers labeled <strong>Simulated</strong> come from the sandbox provider and are not real.</Notice>}
+      </div>
+
+      {wallet.length === 0 ? <Empty title="Add a card first" action={<Link href="/wallet/add" className="btn btn-primary">Add a card</Link>}>Offers belong to a card in your wallet.</Empty> : (
+        <>
+          <details open={sp.add === "1" || all.length === 0} className="mb-6 rounded-xl border border-line bg-surface">
+            <summary className="cursor-pointer px-4 py-3 font-semibold">Add an offer</summary>
+            <form action={createOfferAction} className="grid gap-3 border-t border-line p-4 sm:grid-cols-2 lg:grid-cols-4">
+              <Back href={back} />
+              <Field label="Card"><select name="userCardId" className="input" required>{wallet.filter((w) => w.uc.isActive).map((w) => <option key={w.uc.id} value={w.uc.id}>{w.displayName}</option>)}</select></Field>
+              <Field label="Merchant"><input name="merchant" className="input" required maxLength={80} /></Field>
+              <Field label="Reward type"><select name="rewardKind" className="input"><option value="percent">Percent back</option><option value="fixed_cash">Fixed dollars back</option><option value="fixed_points">Fixed bonus points</option><option value="points_per_dollar">Extra points per $1</option></select></Field>
+              <Field label="Reward value" hint="10 = 10%, $10, or 10 points."><input name="rewardValue" className="input" inputMode="decimal" required /></Field>
+              <Field label="Minimum spend ($)"><input name="minSpend" className="input" inputMode="decimal" /></Field>
+              <Field label="Maximum reward ($)"><input name="maxReward" className="input" inputMode="decimal" /></Field>
+              <Field label="Expires"><input type="date" name="expiresOn" className="input" min={on} /></Field>
+              <Field label="Remind me (days before)" hint="Blank uses your default."><input name="reminderDays" className="input" inputMode="numeric" /></Field>
+              <Field label="Terms summary" className="sm:col-span-2 lg:col-span-3"><input name="terms" className="input" maxLength={400} placeholder="e.g. Online only, one use" /></Field>
+              <label className="flex items-center gap-2 self-end pb-2 text-sm"><input type="checkbox" name="activated" /> Already activated with issuer</label>
+              <div className="sm:col-span-2 lg:col-span-4"><Submit pendingText="Saving…">Save offer</Submit></div>
+            </form>
+          </details>
+
+          <form className="mb-4 flex flex-wrap items-end gap-2" role="search">
+            <label className="block"><span className="label">Search</span><input name="q" defaultValue={sp.q ?? ""} className="input w-48" placeholder="Merchant or terms" /></label>
+            <label className="block"><span className="label">Card</span><select name="card" className="input w-auto" defaultValue={sp.card ?? ""}><option value="">All cards</option>{wallet.map((w) => <option key={w.uc.id} value={w.uc.id}>{w.displayName}</option>)}</select></label>
+            <label className="block"><span className="label">Status</span><select name="state" className="input w-auto" defaultValue={state}>{STATES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
+            <label className="flex items-center gap-2 pb-2.5 text-sm"><input type="checkbox" name="fav" value="1" defaultChecked={sp.fav === "1"} /> Favorites only</label>
+            <button className="btn btn-secondary">Apply</button>
+            {qs.size > 0 && <Link href="/offers" className="btn btn-ghost">Clear</Link>}
+          </form>
+
+          {offers.length === 0 ? <Empty title={all.length ? "No offers match these filters" : "No offers yet"}>{all.length ? "Try a different status or clear the filters." : "Add the offers you see in your issuer's app to track activation and expiry in one place."}</Empty> : (
+            <ul className="space-y-2">
+              {offers.map((o) => {
+                const left = o.expiresOn ? daysBetween(on, o.expiresOn) : null;
+                const open = o.state === "available" || o.state === "activated";
+                return (
+                  <li key={o.id} className={`rounded-xl border border-line bg-surface p-4 ${open ? "" : "opacity-75"}`}>
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2"><h2 className="text-lg font-semibold">{o.merchant}</h2><Badge tone={TONE[o.state]}>{LABEL[o.state]}</Badge><SourceBadge source={o.source} />{o.favorite && <Badge tone="info">Favorite</Badge>}</div>
+                        <div className="mt-0.5 font-medium text-accent">{describeOfferReward(o)}</div>
+                        <div className="mt-1 text-[13px] text-muted">{[o.cardName, o.minSpendCents ? `min spend ${money0(o.minSpendCents)}` : null, o.expiresOn ? `${o.state === "expired" ? "expired" : "expires"} ${dateShort(o.expiresOn)}${open && left != null ? ` (${inDays(left)})` : ""}` : "no end date on file", o.usedOn ? `used ${dateShort(o.usedOn)}` : null].filter(Boolean).join(" · ")}</div>
+                        {o.terms && <p className="mt-1 text-[13px] text-muted">{o.terms}</p>}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {o.state === "available" && (o.source !== "manual" && canActivate.has(o.userCardId)
+                          ? <form action={offerStatusAction}><input type="hidden" name="id" value={o.id} /><input type="hidden" name="via" value="provider" /><Back href={back} /><Submit className="btn btn-primary btn-sm" pendingText="Activating…">Activate{o.source === "sandbox" ? " (simulated)" : ""}</Submit></form>
+                          : <form action={offerStatusAction}><input type="hidden" name="id" value={o.id} /><input type="hidden" name="status" value="activated" /><Back href={back} /><Submit className="btn btn-primary btn-sm">Mark activated</Submit></form>)}
+                        {o.state === "activated" && <form action={offerStatusAction}><input type="hidden" name="id" value={o.id} /><input type="hidden" name="status" value="used" /><Back href={back} /><Submit className="btn btn-secondary btn-sm">Mark used</Submit></form>}
+                        {o.state === "activated" && o.source === "manual" && <form action={offerStatusAction}><input type="hidden" name="id" value={o.id} /><input type="hidden" name="status" value="available" /><Back href={back} /><Submit className="btn btn-ghost btn-sm">Undo</Submit></form>}
+                        {o.state === "used" && <form action={offerStatusAction}><input type="hidden" name="id" value={o.id} /><input type="hidden" name="status" value="activated" /><Back href={back} /><Submit className="btn btn-ghost btn-sm">Not used</Submit></form>}
+                        <form action={offerFlagAction}><input type="hidden" name="id" value={o.id} /><input type="hidden" name="favorite" value={String(!o.favorite)} /><Back href={back} /><Submit className="btn btn-ghost btn-sm" pendingText="…">{o.favorite ? "Unfavorite" : "Favorite"}</Submit></form>
+                      </div>
+                    </div>
+                    <details className="mt-2 text-sm">
+                      <summary className="link cursor-pointer text-[13px]">Reminder and more</summary>
+                      <div className="mt-2 flex flex-wrap items-end gap-3">
+                        {open && <form action={offerFlagAction} className="flex items-end gap-2"><input type="hidden" name="id" value={o.id} /><Back href={back} /><label className="block"><span className="label">Remind me (days before expiry)</span><input name="reminderDays" className="input w-28" inputMode="numeric" defaultValue={o.reminderDays ?? ""} placeholder="Default" /></label><Submit className="btn btn-secondary btn-sm">Save</Submit></form>}
+                        <form action={deleteOfferAction}><input type="hidden" name="id" value={o.id} /><Back href={back} /><Submit className="btn btn-danger btn-sm" confirm="Delete this offer?">Delete</Submit></form>
+                        <Link className="link text-[13px]" href={`/recommend?merchant=${encodeURIComponent(o.merchant)}${o.minSpendCents ? `&amount=${o.minSpendCents / 100}` : ""}`}>Check best card for {o.merchant}</Link>
+                      </div>
+                    </details>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </>
+      )}
+    </>
+  );
+}

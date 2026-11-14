@@ -1,0 +1,58 @@
+# Status
+
+As of 2026-11-14.
+
+## Live
+
+- Email + password accounts, sessions, rate limiting, password change, sign out everywhere
+- Wallet: add from catalog, custom cards, edit, active/inactive, remove; manual balances, limits, due dates, autopay, reward balances, and transactions
+- Consolidated wallet view with data source and last-updated time on every card
+- Best-card recommendations by merchant, category, and amount; caps from transactions; rotating, choice, and top-category handling; portal-only rates; offers; preferences; plain-language explanation with assumptions and exclusions
+- Quick-check page and bookmarklet for use while shopping (sends hostname only)
+- Offers: manual add, search, filters, favorites, per-offer reminders, activated / used / expired states
+- Benefits: per-period remaining value, enrollment gating, anniversary periods from open date, custom benefits, usage history, hide
+- Welcome bonus and spending threshold trackers with pace and deadline
+- Analytics for 30 days, 90 days, year to date, and 12 months, with the calculation explained
+- Card discovery from a spending profile, and side-by-side comparison; no affiliate links, with disclosure
+- Notifications: in-app inbox, category and lead-time preferences, digest frequency
+- Background jobs: scheduled sync, reminder scans, email delivery, cleanup; idempotent, retried with backoff, dead-lettered, visible in the admin
+- Catalog admin: source list with license status, import to review queue, diff and conflict review, card editor, version history
+- Data export (JSON) and account deletion; activity log
+- Health endpoint; CI workflow
+
+## Simulated or sample (labeled in the UI)
+
+- **Card catalog**: 22 sample cards, unverified
+- **Account sync, offer retrieval, offer activation**: sandbox provider only
+- **Email**: written to a local outbox unless SMTP is configured
+
+## Not implemented / waiting on something
+
+| Item | Waiting on |
+| --- | --- |
+| Real account sync (Plaid or another aggregator) | Provider agreement, production approval, legal review of data terms, credentials |
+| Reward balance sync | Confirming real coverage with MX or Akoya under contract |
+| Automatic issuer offer retrieval or activation | No authorized channel exists today (see INTEGRATIONS.md) |
+| Importing fuermosi777/rewards | A license or written permission from its owner |
+| Verified catalog | Editorial review of each card against issuer terms |
+| Real email delivery, email verification, password reset | Mail provider, sending domain, deliverability setup |
+| Browser extension | Follow-on build (below) |
+| Location-based recommendations | A places data source and a mobile or extension client |
+| Privacy policy and terms of service | Legal review |
+
+## Not verified
+
+- SMTP transport against a real mail server
+- `pg` driver path against a real Postgres server (tests and development run on PGlite, which is the same dialect but a different driver)
+- The fuermosi adapter's network fetch against the live repository (the mapping is tested with a local fixture; the fetch is gated off)
+- Load, concurrency across multiple worker processes, and a formal accessibility audit
+
+## Prioritized next steps
+
+1. **Catalog rights and accuracy.** Ask the fuermosi777/rewards owner for a license. In parallel, verify the 22 sample cards against issuer terms. Recommendations are only as good as this data.
+2. **Pick an aggregator and start the agreement.** Plaid is the fastest path to balances, due dates, and transactions. Ask MX and Akoya for rewards coverage by issuer before committing.
+3. **Legal.** Privacy policy, terms of service, and a review of provider data-use terms. Choose a license for this repository.
+4. **Production hardening.** Managed Postgres with TLS and encryption at rest; run the test suite against it; secret manager; error reporting; separate worker; backups.
+5. **Email.** Provider, domain authentication, verification and password reset flows, unsubscribe.
+6. **Browser extension.** Manifest V3 extension that reads only the active tab's hostname on click (`activeTab`), calls the existing quick-check route, and needs no broad host permissions. Requires a store listing and a published privacy policy.
+7. **Product depth.** Larger merchant directory with category codes, cap-aware historical analytics, catalog-change notifications for held cards, two-factor authentication, passkeys.
