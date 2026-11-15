@@ -61,7 +61,7 @@ export function SourceBadge({ source }: { source: "manual" | "sandbox" | "provid
 }
 
 const VERIFY: Record<Verification, { tone: Tone; label: string; title: string }> = {
-  verified: { tone: "good", label: "Verified", title: "Reviewed against the issuer's published terms." },
+  verified: { tone: "good", label: "Verified", title: "Checked against the issuer's public product page on the date shown. Not a review of the full cardmember agreement." },
   community: { tone: "info", label: "Community data", title: "From a community-maintained source. Not verified against issuer terms." },
   unverified: { tone: "neutral", label: "Sample data", title: "Sample catalog data that has not been reviewed against current issuer terms." },
   flagged: { tone: "danger", label: "Flagged", title: "Conflicting information reported. Not used in calculations until reviewed." },

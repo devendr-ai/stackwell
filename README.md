@@ -37,7 +37,7 @@ To use the catalog admin, put your email in `ADMIN_EMAILS` in `.env.local` and s
 | Benefits, credits, welcome bonus and spend trackers, usage history | **Live (manual entry)** |
 | Analytics, card discovery, card comparison | **Live** (uses whatever transactions are on file) |
 | In-app notifications, reminder scans, background jobs with retry | **Live** |
-| Card catalog | **Sample data, unverified.** 22 cards authored for this project and labeled as unverified everywhere |
+| Card catalog | **22 cards, 21 checked against issuer product pages on 2026-11-15** by an automated review (not the full cardmember agreements). Unconfirmed items are labeled |
 | Account sync, offer retrieval, offer activation | **Simulated only**, through the built-in sandbox provider. Labeled "Simulated" in the UI |
 | Email delivery | **Simulated** unless `SMTP_URL` is set: messages are written to `.data/outbox`. The SMTP path is implemented but has not been tested against a real server |
 | Plaid | **Not implemented.** Placeholder adapter, shown as "Awaiting credentials" |

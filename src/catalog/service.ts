@@ -28,10 +28,21 @@ async function seed() {
   }
   await upsertPrograms(db, PROGRAMS);
   const [{ n }] = await db.select({ n: sql<number>`count(*)::int` }).from(s.catalogCards);
+  const data = await builtinAdapter.fetch();
   if (n === 0) {
-    const data = await builtinAdapter.fetch();
     for (const i of data.issuers) await db.insert(s.issuers).values(i).onConflictDoNothing();
     for (const c of data.cards) await publishCard(c, "Initial sample catalog", null);
+  } else {
+    // The built-in catalog is project-owned, so a newer review of it ships with the code. It only replaces a
+    // published card that still comes from the built-in source and carries an older review date, which leaves
+    // imports from other sources and later editor reviews untouched.
+    const heads = await db.select({ id: s.catalogCards.id, sourceId: s.catalogCards.sourceId, lastReviewed: s.catalogCards.lastReviewed }).from(s.catalogCards);
+    const byId = new Map(heads.map((h) => [h.id, h]));
+    for (const c of data.cards) {
+      const head = byId.get(c.id);
+      if (!head) await publishCard(c, "Added to built-in catalog", null);
+      else if (head.sourceId === BUILTIN_SOURCE_ID && c.lastReviewed && (head.lastReviewed ?? "") < c.lastReviewed) await publishCard(c, `Built-in catalog review of ${c.lastReviewed}`, null);
+    }
   }
 }
 

@@ -85,12 +85,25 @@ describe("license gate", () => {
 });
 
 describe("built-in sample catalog integrity", () => {
-  it("is labeled unverified with no review date", async () => {
+  it("marks a card verified only with a source URL and review date, and keeps unconfirmed items unverified", () => {
     expect(builtinAdapter.info.licenseStatus).toBe("owned");
     for (const c of BUILTIN_CARDS) {
-      expect(c.verification).toBe("unverified");
-      expect(c.lastReviewed).toBeNull();
+      for (const item of [c, ...c.rules, ...c.benefits, ...c.welcomeOffers]) {
+        expect(["verified", "unverified"], c.id).toContain(item.verification);
+        if (item.verification === "verified") {
+          expect(item.sourceUrl, c.id).toMatch(/^https:\/\//);
+          expect(item.lastReviewed, c.id).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+        }
+      }
     }
+    const byId = new Map(BUILTIN_CARDS.map((c) => [c.id, c]));
+    // Terms the issuer page did not state stay unverified even on a reviewed card.
+    expect(byId.get("capital-one-venture-x")!.verification).toBe("verified");
+    expect(byId.get("capital-one-venture-x")!.benefits.find((b) => b.key === "travel-credit")!.verification).toBe("unverified");
+    expect(byId.get("amex-platinum")!.rules.find((r) => r.kind === "base")!.verification).toBe("unverified");
+    // A discontinued card whose terms are no longer published is recorded as reviewed but not vouched for.
+    expect(byId.get("citi-custom-cash")).toMatchObject({ status: "discontinued", verification: "unverified", lastReviewed: "2026-11-15" });
+    expect(BUILTIN_CARDS.filter((c) => c.verification === "verified")).toHaveLength(21);
   });
 
   it("has unique ids, a base rate, and only known categories, merchants, and programs", () => {

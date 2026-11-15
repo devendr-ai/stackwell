@@ -28,17 +28,25 @@ Reviewed 2026-11-14 at https://github.com/fuermosi777/rewards.
 
 **To enable it properly:** open an issue on the repository asking the owner to add a license (for example CC BY 4.0 or MIT for the data and schema) or to grant written permission, then set the two environment variables. Card art would still be excluded.
 
-## Built-in sample catalog
+## Built-in catalog
 
-`src/catalog/builtin.ts` contains 22 widely held US cards, authored for this project from general knowledge of publicly advertised terms. It exists so the product is usable end to end.
+`src/catalog/builtin.ts` contains 22 widely held US cards, authored for this project.
 
-- Every record is `unverified` with no review date. The UI labels it "Unverified sample · never reviewed" on the wallet, card pages, recommendations, discovery, and comparison, and recommendation explanations repeat the caveat.
-- Rotating categories are deliberately left empty: the engine treats them as unresolved until the user enters the current quarter's categories and confirms activation.
-- Welcome offers are not included, because they change too often for static sample data to be honest.
-- Card and issuer names are used only to identify products. The catalog data itself contains no logos, card art, or third-party text. Card images shown in the UI are covered in "Card images" below.
-- Point valuations in `src/catalog/programs.ts` are Stackwell's own conservative estimates and are user-adjustable.
+**Review of 2026-11-15.** Each card was checked against its issuer's public product page (the URL stored as the card's source). Annual fee, earning rates, caps, credits, and foreign transaction fee stated on that page were corrected in the catalog and are marked `verified` with the URL and date.
 
-**Before any real launch, an editor must verify each card against the issuer's current published terms** and publish it as `verified` with a source URL and review date (Catalog admin → Edit).
+What that review is and is not:
+
+- It was done by an automated agent reading the issuer's marketing page. It is not a review of the full cardmember agreement or rewards terms PDF, and no human has double-checked it.
+- 21 of 22 cards are marked verified. **Citi Custom Cash** is not: Citi stopped accepting applications on 2026-05-28 and no longer publishes its terms, so the card is marked discontinued and its rates stay unverified.
+- Items a page did not state stay `unverified` on an otherwise verified card: the Venture X annual travel credit and lounge access, and the Platinum Card's base earning rate.
+- Simplifications: promotional rates with end dates (Lyft, Peloton) are left out; Bank of America's first-year extra 3% is not counted; "attractions" bookings on Citi Travel are not modeled; Prime Visa assumes a Prime membership.
+- Rotating categories: Chase Freedom Flex carries the published October to December 2026 categories and still requires the user to confirm activation. Discover's calendar page was unavailable, so its categories remain unresolved.
+- Welcome offers shown are the ones on the page that day. They change often and vary by channel.
+- One Citi page contained text addressed to automated readers about how to format answers. It was ignored.
+
+Updates ship with the code: on start, a newer review date in `builtin.ts` republishes a card as a new version, but only when the published card still comes from the built-in source and has an older review date. Cards imported from another source or reviewed later by an editor are left alone.
+
+Terms drift. Treat any review older than a few months as stale; the app already flags reviews older than 180 days.
 
 ## Card images
 

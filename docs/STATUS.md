@@ -22,7 +22,7 @@ As of 2026-11-14.
 
 ## Simulated or sample (labeled in the UI)
 
-- **Card catalog**: 22 sample cards, unverified
+- **Card catalog**: 22 cards; 21 checked against issuer product pages on 2026-11-15 by an automated review, not against full cardmember agreements
 - **Account sync, offer retrieval, offer activation**: sandbox provider only
 - **Email**: written to a local outbox unless SMTP is configured
 
@@ -34,7 +34,7 @@ As of 2026-11-14.
 | Reward balance sync | Confirming real coverage with MX or Akoya under contract |
 | Automatic issuer offer retrieval or activation | No authorized channel exists today (see INTEGRATIONS.md) |
 | Importing fuermosi777/rewards | A license or written permission from its owner |
-| Verified catalog | Editorial review of each card against issuer terms |
+| Fully verified catalog | A human check of the automated review, against cardmember agreements, and a routine to repeat it |
 | Real email delivery, email verification, password reset | Mail provider, sending domain, deliverability setup |
 | Browser extension | Follow-on build (below) |
 | Location-based recommendations | A places data source and a mobile or extension client |

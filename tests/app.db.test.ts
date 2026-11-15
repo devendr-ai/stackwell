@@ -161,7 +161,8 @@ describe("wallet and recommendations", () => {
     const custom = await addCustomCard(userId, { name: "Local CU Card", issuerName: "Local CU", programId: "cash", annualFeeCents: 0, network: "Visa", baseRate: 1, bonuses: [{ category: "gas", multiplier: 4 }] });
     const dining = await recommendFor(userId, { amountCents: 10000, category: "dining", date: today() });
     expect(dining.result.best?.cardId).toBe(gold.id); // 4x × 1.2¢ = 4.8%
-    expect(dining.result.best?.assumptions.join(" ")).toMatch(/unverified sample/);
+    expect(dining.result.best?.dataQuality).toBe("verified");
+    expect(dining.result.best?.assumptions.join(" ")).not.toMatch(/unverified sample/);
     expect((await recommendFor(userId, { amountCents: 10000, category: "gas", date: today() })).result.best?.cardId).toBe(custom.id);
     expect((await recommendFor(userId, { amountCents: 10000, category: "utilities", date: today() })).result.best?.cardId).toBe(cash.id);
 
@@ -403,7 +404,32 @@ describe("catalog operations", () => {
   it("publishes the sample catalog with provenance and version history", async () => {
     const cards = await loadCards();
     expect(cards.length).toBeGreaterThan(15);
-    expect(cards.every((c) => c.sourceId === "stackwell-sample" && c.verification === "unverified" && c.version >= 1)).toBe(true);
+    expect(cards.every((c) => c.sourceId === "stackwell-sample" && c.version >= 1)).toBe(true);
+    expect(cards.filter((c) => c.verification === "verified").every((c) => !!c.sourceUrl && !!c.lastReviewed)).toBe(true);
+  });
+
+  it("ships a newer built-in review automatically, without overwriting other sources or later editor reviews", async () => {
+    const db = await getDb();
+    const g = globalThis as unknown as { __stackwellCatalogSeed?: Promise<void> };
+    const reseed = async () => { g.__stackwellCatalogSeed = undefined; const { ensureCatalog } = await import("@/catalog/service"); await ensureCatalog(); };
+    const [before] = await loadCards(["wells-fargo-active-cash"]);
+    // Simulate a database still holding the older, unreviewed built-in version.
+    await db.update(s.catalogCards).set({ lastReviewed: null, verification: "unverified", annualFeeCents: 4200 }).where(eq(s.catalogCards.id, before.id));
+    // A card an editor reviewed later, and a card replaced by another source, must both be left alone.
+    await db.update(s.catalogCards).set({ lastReviewed: "2099-01-01", annualFeeCents: 1100 }).where(eq(s.catalogCards.id, "capital-one-quicksilver"));
+    await db.insert(s.catalogSources).values({ id: "other-source", name: "Other source", license: "CC0-1.0", licenseStatus: "permitted", enabled: true }).onConflictDoNothing();
+    await db.update(s.catalogCards).set({ sourceId: "other-source", lastReviewed: null, annualFeeCents: 2200 }).where(eq(s.catalogCards.id, "capital-one-venture"));
+    await reseed();
+    const after = new Map((await loadCards(["wells-fargo-active-cash", "capital-one-quicksilver", "capital-one-venture"])).map((c) => [c.id, c]));
+    expect(after.get("wells-fargo-active-cash")).toMatchObject({ annualFeeCents: 0, verification: "verified", version: before.version + 1 });
+    expect(after.get("capital-one-quicksilver")!.annualFeeCents).toBe(1100);
+    expect(after.get("capital-one-venture")).toMatchObject({ annualFeeCents: 2200, sourceId: "other-source" });
+    await reseed();
+    expect((await loadCards(["wells-fargo-active-cash"]))[0].version).toBe(before.version + 1); // idempotent
+    // restore for later tests
+    await db.update(s.catalogCards).set({ lastReviewed: null, sourceId: "stackwell-sample" }).where(eq(s.catalogCards.id, "capital-one-quicksilver"));
+    await db.update(s.catalogCards).set({ lastReviewed: null, sourceId: "stackwell-sample" }).where(eq(s.catalogCards.id, "capital-one-venture"));
+    await reseed();
   });
 
   it("blocks the unlicensed source and queues nothing", async () => {
