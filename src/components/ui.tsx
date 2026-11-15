@@ -19,7 +19,7 @@ export function PageHeader({ title, sub, actions }: { title: string; sub?: React
 
 export function Panel({ title, sub, actions, children, className, id }: { title?: ReactNode; sub?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string; id?: string }) {
   return (
-    <section id={id} className={cx("rounded-xl border border-line bg-surface", className)}>
+    <section id={id} className={cx("card", className)}>
       {(title || actions) && (
         <div className="flex flex-wrap items-start justify-between gap-2 border-b border-line px-4 py-3">
           <div className="min-w-0">
@@ -34,18 +34,21 @@ export function Panel({ title, sub, actions, children, className, id }: { title?
   );
 }
 
-export function Stat({ label, value, sub, tone }: { label: string; value: ReactNode; sub?: ReactNode; tone?: "good" | "warn" | "danger" }) {
+export function Stat({ label, value, sub, tone, icon }: { label: string; value: ReactNode; sub?: ReactNode; tone?: "good" | "warn" | "danger"; icon?: ReactNode }) {
   return (
-    <div className="rounded-xl border border-line bg-surface p-4">
-      <div className="text-[12px] font-medium uppercase tracking-wide text-muted">{label}</div>
-      <div className={cx("num mt-1 text-2xl font-semibold", tone === "good" && "text-accent", tone === "warn" && "text-warn", tone === "danger" && "text-danger")}>{value}</div>
+    <div className="card p-4">
+      <div className="flex items-center justify-between gap-2">
+        <div className="text-[12px] font-semibold uppercase tracking-wide text-muted">{label}</div>
+        {icon && <span aria-hidden className={cx("grid h-8 w-8 place-items-center rounded-xl", tone === "good" ? "bg-good-soft text-good" : tone === "warn" ? "bg-warn-soft text-warn" : tone === "danger" ? "bg-danger-soft text-danger" : "bg-accent-soft text-accent")}>{icon}</span>}
+      </div>
+      <div className={cx("num mt-1 text-[26px] font-semibold leading-tight", tone === "good" && "text-good", tone === "warn" && "text-warn", tone === "danger" && "text-danger")}>{value}</div>
       {sub && <div className="mt-0.5 text-[13px] text-muted">{sub}</div>}
     </div>
   );
 }
 
 type Tone = "neutral" | "good" | "warn" | "danger" | "info";
-const TONES: Record<Tone, string> = { neutral: "bg-surface-2 text-muted border-line", good: "bg-accent-soft text-accent border-accent/20", warn: "bg-warn-soft text-warn border-warn/20", danger: "bg-danger-soft text-danger border-danger/20", info: "bg-info-soft text-info border-info/20" };
+const TONES: Record<Tone, string> = { neutral: "bg-surface-2 text-muted border-line", good: "bg-good-soft text-good border-good/20", warn: "bg-warn-soft text-warn border-warn/20", danger: "bg-danger-soft text-danger border-danger/20", info: "bg-info-soft text-info border-info/20" };
 export function Badge({ tone = "neutral", children, title }: { tone?: Tone; children: ReactNode; title?: string }) {
   return <span title={title} className={cx("inline-flex items-center gap-1 whitespace-nowrap rounded-md border px-1.5 py-0.5 text-[12px] font-medium", TONES[tone])}>{children}</span>;
 }
@@ -60,19 +63,19 @@ export function SourceBadge({ source }: { source: "manual" | "sandbox" | "provid
 const VERIFY: Record<Verification, { tone: Tone; label: string; title: string }> = {
   verified: { tone: "good", label: "Verified", title: "Reviewed against the issuer's published terms." },
   community: { tone: "info", label: "Community data", title: "From a community-maintained source. Not verified against issuer terms." },
-  unverified: { tone: "warn", label: "Unverified sample", title: "Sample catalog data that has not been reviewed against current issuer terms." },
+  unverified: { tone: "neutral", label: "Sample data", title: "Sample catalog data that has not been reviewed against current issuer terms." },
   flagged: { tone: "danger", label: "Flagged", title: "Conflicting information reported. Not used in calculations until reviewed." },
   expired: { tone: "danger", label: "Expired", title: "No longer in effect. Not used in calculations." },
 };
 export function VerifyBadge({ verification, lastReviewed, isCustom }: { verification: Verification; lastReviewed?: string | null; isCustom?: boolean }) {
   if (isCustom) return <Badge title="You defined this card's terms.">Your custom terms</Badge>;
   const v = VERIFY[verification];
-  return <Badge tone={v.tone} title={v.title}>{v.label}{lastReviewed ? ` · reviewed ${dateShort(lastReviewed)}` : verification === "unverified" ? " · never reviewed" : ""}</Badge>;
+  return <Badge tone={v.tone} title={v.title}>{v.label}{lastReviewed ? ` · reviewed ${dateShort(lastReviewed)}` : verification === "unverified" ? " · unverified" : ""}</Badge>;
 }
 
 export function Empty({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="rounded-xl border border-dashed border-line bg-surface-2 px-6 py-10 text-center">
+    <div className="rounded-2xl border border-dashed border-line bg-surface-2 px-6 py-12 text-center">
       <h3 className="font-semibold">{title}</h3>
       {children && <p className="mx-auto mt-1 max-w-md text-sm text-muted">{children}</p>}
       {action && <div className="mt-4 flex justify-center gap-2">{action}</div>}
@@ -93,23 +96,12 @@ export function Progress({ pct, tone = "good", label }: { pct: number; tone?: "g
   const p = Math.max(0, Math.min(100, pct));
   return (
     <div role="progressbar" aria-valuenow={Math.round(p)} aria-valuemin={0} aria-valuemax={100} aria-label={label} className="h-2 w-full overflow-hidden rounded-full bg-surface-2 ring-1 ring-line">
-      <div className={cx("h-full rounded-full", tone === "good" ? "bg-accent" : tone === "warn" ? "bg-warn" : "bg-danger")} style={{ width: `${p}%` }} />
+      <div className={cx("h-full rounded-full", tone === "good" ? "bg-good" : tone === "warn" ? "bg-warn" : "bg-danger")} style={{ width: `${p}%` }} />
     </div>
   );
 }
 
-/** Neutral generated card tile. Deliberately not issuer card art: color comes from a hash of the name. */
-export function CardTile({ name, issuer, last4, size = "md" }: { name: string; issuer: string; last4?: string | null; size?: "sm" | "md" }) {
-  let h = 0;
-  for (const ch of name + issuer) h = (h * 31 + ch.charCodeAt(0)) % 360;
-  const dims = size === "sm" ? "h-10 w-16 rounded-md" : "h-[72px] w-[114px] rounded-lg";
-  return (
-    <div aria-hidden className={cx("relative shrink-0 overflow-hidden text-white shadow-sm", dims)} style={{ background: `linear-gradient(135deg, hsl(${h} 45% 32%), hsl(${(h + 40) % 360} 50% 22%))` }}>
-      <div className="absolute left-2 top-1.5 h-2 w-3 rounded-[2px] bg-white/60" />
-      {size === "md" && <div className="num absolute bottom-1.5 left-2 text-[10px] tracking-widest opacity-90">{last4 ? `•••• ${last4}` : "••••"}</div>}
-    </div>
-  );
-}
+export { CardArt as CardTile } from "./card-art";
 
 export function Field({ label, hint, children, className }: { label: string; hint?: ReactNode; children: ReactNode; className?: string }) {
   return (

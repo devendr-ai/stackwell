@@ -13,8 +13,8 @@ export const metadata = { title: "Create account" };
 export default async function Signup() {
   if (await currentUser()) redirect("/dashboard");
   return (
-    <div className="rounded-xl border border-line bg-surface p-6">
-      <h1 className="text-xl font-semibold">Create your account</h1>
+    <div className="card p-7">
+      <h1 className="text-2xl font-bold">Create your account</h1>
       {signupAllowlist().length > 0 && <p className="mt-2 rounded-lg border border-line bg-surface-2 px-3 py-2 text-sm text-muted">This site is invite-only. Only invited email addresses can create an account.</p>}
       <GoogleButton label="Sign up with Google" />
       <form action={signupAction} className={googleEnabled() ? "space-y-4" : "mt-5 space-y-4"}>

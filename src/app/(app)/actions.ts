@@ -32,6 +32,16 @@ export async function addCatalogCardAction(f: FormData) {
   });
 }
 
+/** Bank-first flow: add several cards from one issuer in one step. */
+export async function addBankCardsAction(f: FormData) {
+  await act(f, "/accounts/add", async (u) => {
+    const ids = [...new Set(f.getAll("catalogCardId").map(String))].slice(0, 20);
+    if (!ids.length) throw new UserError("Select at least one card.");
+    for (const id of ids) await addCatalogCard(u.id, id);
+    return { to: "/accounts", msg: `${ids.length} card${ids.length === 1 ? "" : "s"} added. Add balances and open dates on each card page when you are ready.` };
+  });
+}
+
 export async function addCustomCardAction(f: FormData) {
   await act(f, "/wallet/add?tab=custom", async (u) => {
     const bonuses = [0, 1, 2, 3].map((i) => ({ category: str(f, `bonusCategory${i}`), multiplier: num(f.get(`bonusRate${i}`), "Bonus rate", 0, 30) ?? 0 }));

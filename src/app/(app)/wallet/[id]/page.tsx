@@ -140,7 +140,7 @@ export default async function CardPage({ params }: { params: Promise<{ id: strin
 
         <div className="space-y-6">
           <Panel title="Account">
-            <div className="mb-3 flex items-center gap-3"><CardTile name={card.name} issuer={card.issuerName} last4={uc.last4} /><div className="text-sm text-muted">{manual ? (uc.snapshotUpdatedAt ? `Entered manually · updated ${ago(uc.snapshotUpdatedAt)}` : "No details entered yet") : `Last synced ${ago(uc.lastSyncedAt)}`}{uc.dataSource === "sandbox" && <div className="text-warn">Simulated sandbox data</div>}</div></div>
+            <div className="mb-3 flex items-center gap-3"><CardTile id={uc.catalogCardId} name={card.name} issuer={card.issuerName} network={card.network} last4={uc.last4} /><div className="text-sm text-muted">{manual ? (uc.snapshotUpdatedAt ? `Entered manually · updated ${ago(uc.snapshotUpdatedAt)}` : "No details entered yet") : `Last synced ${ago(uc.lastSyncedAt)}`}{uc.dataSource === "sandbox" && <div className="text-warn">Simulated sandbox data</div>}</div></div>
             {manual ? (
               <form action={snapshotAction} className="grid grid-cols-2 gap-3">
                 <input type="hidden" name="id" value={uc.id} /><Back href={back} />

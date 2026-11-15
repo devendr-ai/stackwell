@@ -12,8 +12,8 @@ export const metadata = { title: "Sign in" };
 export default async function Login() {
   if (await currentUser()) redirect("/dashboard");
   return (
-    <div className="rounded-xl border border-line bg-surface p-6">
-      <h1 className="text-xl font-semibold">Sign in</h1>
+    <div className="card p-7">
+      <h1 className="text-2xl font-bold">Sign in</h1>
       <GoogleButton label="Continue with Google" />
       <form action={loginAction} className={googleEnabled() ? "space-y-4" : "mt-5 space-y-4"}>
         <Field label="Email"><input className="input" type="email" name="email" autoComplete="email" required /></Field>

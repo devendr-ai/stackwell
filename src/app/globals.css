@@ -1,40 +1,50 @@
 @import "tailwindcss";
 
 :root {
-  --bg: #f5f3ee;
+  --bg: #f2f4fb;
   --surface: #ffffff;
-  --surface-2: #faf8f4;
-  --ink: #1a1d1c;
-  --muted: #5f6763;
-  --line: #e3dfd6;
-  --accent: #0d6b57;
+  --surface-2: #f6f7fc;
+  --ink: #0d1226;
+  --muted: #5a6382;
+  --line: #e3e6f2;
+  --accent: #3b4cf5;
   --accent-ink: #ffffff;
-  --accent-soft: #e2f1ec;
-  --warn: #8a5a00;
-  --warn-soft: #fbf0d6;
-  --danger: #a3271f;
-  --danger-soft: #fbe6e3;
-  --info: #1f4f8a;
-  --info-soft: #e4edf8;
+  --accent-soft: #e8ebff;
+  --good: #06956f;
+  --good-soft: #dcf5ec;
+  --warn: #9a5800;
+  --warn-soft: #fff0d2;
+  --danger: #b3261e;
+  --danger-soft: #fde7e4;
+  --info: #1f5fa8;
+  --info-soft: #e2eefb;
+  --nav: #0b1030;
+  --nav-ink: #b9bfe3;
+  --shadow: 0 1px 2px rgb(13 18 38 / 0.04), 0 8px 24px -12px rgb(13 18 38 / 0.12);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #111413;
-    --surface: #1a1e1c;
-    --surface-2: #202523;
-    --ink: #eceeec;
-    --muted: #a0a8a4;
-    --line: #2e3532;
-    --accent: #4fc3a5;
-    --accent-ink: #06231c;
-    --accent-soft: #17332c;
-    --warn: #f0c063;
-    --warn-soft: #3a2e12;
-    --danger: #f08a80;
-    --danger-soft: #3d1c19;
-    --info: #8db8ee;
-    --info-soft: #1a2a3f;
+    --bg: #080b1a;
+    --surface: #11152a;
+    --surface-2: #171c36;
+    --ink: #eef0fb;
+    --muted: #9aa2c6;
+    --line: #242a4b;
+    --accent: #8090ff;
+    --accent-ink: #0a0d22;
+    --accent-soft: #1b2152;
+    --good: #3dd6a8;
+    --good-soft: #0e3328;
+    --warn: #f3c56a;
+    --warn-soft: #3a2d10;
+    --danger: #f59086;
+    --danger-soft: #3f1b18;
+    --info: #8fbdf2;
+    --info-soft: #162a44;
+    --nav: #060817;
+    --nav-ink: #a9b0d8;
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 10px 30px -14px rgb(0 0 0 / 0.6);
   }
 }
 
@@ -48,6 +58,10 @@
   --color-accent: var(--accent);
   --color-accent-ink: var(--accent-ink);
   --color-accent-soft: var(--accent-soft);
+  --color-good: var(--good);
+  --color-good-soft: var(--good-soft);
+  --color-nav: var(--nav);
+  --color-nav-ink: var(--nav-ink);
   --color-warn: var(--warn);
   --color-warn-soft: var(--warn-soft);
   --color-danger: var(--danger);
@@ -67,16 +81,24 @@ h1, h2, h3 { text-wrap: balance; letter-spacing: -0.01em; }
 
 @layer components {
   .input {
-    @apply w-full rounded-lg border border-line bg-surface px-3 py-2 text-[15px] text-ink placeholder:text-muted/70;
+    @apply w-full rounded-xl border border-line bg-surface px-3 py-2 text-[15px] text-ink placeholder:text-muted/70;
     min-height: 40px;
   }
   .input:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: var(--accent); }
+  .card { @apply rounded-2xl border border-line bg-surface; box-shadow: var(--shadow); }
+  .hero {
+    color: #fff;
+    background:
+      radial-gradient(60% 90% at 88% 0%, rgb(124 92 255 / 0.55), transparent 60%),
+      radial-gradient(50% 80% at 0% 100%, rgb(16 185 160 / 0.35), transparent 60%),
+      linear-gradient(135deg, #0b1030, #1a1f5c 55%, #2b2a8a);
+  }
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors cursor-pointer whitespace-nowrap;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-3.5 py-2 text-sm font-medium transition-colors cursor-pointer whitespace-nowrap;
     min-height: 40px;
   }
   .btn:disabled { opacity: 0.6; cursor: progress; }
-  .btn-primary { @apply bg-accent text-accent-ink hover:opacity-90; }
+  .btn-primary { @apply text-white shadow-sm hover:brightness-110; background: linear-gradient(135deg, #3b4cf5, #6a4df5); }
   .btn-secondary { @apply border border-line bg-surface text-ink hover:bg-surface-2; }
   .btn-ghost { @apply text-muted hover:bg-surface-2 hover:text-ink; }
   .btn-danger { @apply border border-danger/40 bg-danger-soft text-danger hover:opacity-90; }

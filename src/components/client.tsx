@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useFormStatus } from "react-dom";
+import { Bell, ChartPie, Landmark, Compass, Gift, LayoutDashboard, Link2, Settings, ShieldCheck, Sparkles, Tag, Wallet } from "lucide-react";
 import type { ReactNode } from "react";
 
 export function Submit({ children, className = "btn btn-primary", pendingText, confirm: confirmText }: { children: ReactNode; className?: string; pendingText?: string; confirm?: string }) {
@@ -27,26 +28,30 @@ export function Flash() {
     router.replace(next.size ? `${pathname}?${next}` : pathname, { scroll: false });
   };
   return (
-    <div role={err ? "alert" : "status"} className={`mb-4 flex items-start justify-between gap-3 rounded-lg border px-3.5 py-2.5 text-sm ${err ? "border-danger/30 bg-danger-soft text-danger" : "border-accent/30 bg-accent-soft text-accent"}`}>
+    <div role={err ? "alert" : "status"} className={`mb-4 flex items-start justify-between gap-3 rounded-lg border px-3.5 py-2.5 text-sm ${err ? "border-danger/30 bg-danger-soft text-danger" : "border-good/30 bg-good-soft text-good"}`}>
       <span>{err ?? ok}</span>
       <button type="button" onClick={dismiss} className="shrink-0 underline underline-offset-2">Dismiss</button>
     </div>
   );
 }
 
-export interface NavItem { href: string; label: string; badge?: number }
+const ICONS = { accounts: Landmark, overview: LayoutDashboard, wallet: Wallet, best: Sparkles, offers: Tag, benefits: Gift, analytics: ChartPie, discover: Compass, connections: Link2, notifications: Bell, settings: Settings, admin: ShieldCheck } as const;
+export interface NavItem { href: string; label: string; icon: keyof typeof ICONS; badge?: number }
 
 export function NavLinks({ items, orientation }: { items: NavItem[]; orientation: "side" | "bar" }) {
   const pathname = usePathname();
   return (
     <>
       {items.map((i) => {
-        const active = pathname === i.href || pathname.startsWith(i.href + "/");
-        const base = orientation === "side" ? "flex items-center justify-between rounded-lg px-3 py-2 text-sm" : "shrink-0 rounded-lg px-3 py-2 text-sm";
+        const active = pathname === i.href || pathname.startsWith(i.href + "/") || (i.href === "/accounts" && pathname.startsWith("/connections"));
+        const Icon = ICONS[i.icon];
+        const base = orientation === "side" ? "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-[14.5px] transition-colors" : "flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-sm";
+        const tone = active ? "bg-white/12 font-semibold text-white shadow-[inset_0_0_0_1px_rgb(255_255_255/0.08)]" : "text-nav-ink hover:bg-white/6 hover:text-white";
         return (
-          <Link key={i.href} href={i.href} aria-current={active ? "page" : undefined} className={`${base} ${active ? "bg-accent-soft font-medium text-accent" : "text-muted hover:bg-surface-2 hover:text-ink"}`}>
-            <span>{i.label}</span>
-            {!!i.badge && <span className="num ml-2 rounded-full bg-accent px-1.5 text-[11px] font-semibold text-accent-ink">{i.badge}</span>}
+          <Link key={i.href} href={i.href} aria-current={active ? "page" : undefined} className={`${base} ${tone}`}>
+            <Icon aria-hidden className={`h-[18px] w-[18px] ${active ? "text-[#9db0ff]" : "opacity-80"}`} strokeWidth={2} />
+            <span className={orientation === "side" ? "flex-1" : ""}>{i.label}</span>
+            {!!i.badge && <span className="num rounded-full bg-[#ff5d73] px-1.5 text-[11px] font-bold text-white">{i.badge}</span>}
           </Link>
         );
       })}

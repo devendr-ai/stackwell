@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Submit } from "@/components/client";
-import { Back, Badge, CardTile, Empty, Field, Notice, PageHeader, Panel, Tabs, VerifyBadge } from "@/components/ui";
+import { Back, Badge, CardTile, Empty, Field, Notice, PageHeader, Panel, Tabs } from "@/components/ui";
 import { loadPrograms, searchCatalog } from "@/catalog/service";
 import { CATEGORIES } from "@/domain/categories";
 import { money0 } from "@/lib/format";
@@ -39,23 +39,22 @@ export default async function AddCard({ searchParams }: { searchParams: Promise<
             <input id="q" name="q" defaultValue={q} className="input max-w-md" placeholder="Search by card or issuer name" autoFocus />
             <button className="btn btn-secondary">Search</button>
           </form>
-          <div className="mb-4"><Notice tone="warn">The starter catalog is sample data that has not been verified against current issuer terms. Each card shows its review status.</Notice></div>
+          <div className="mb-4"><Notice tone="info">Card terms come from the sample catalog and are not yet verified against current issuer terms. Prefer browsing by bank? <Link className="underline" href="/accounts/add">Add an account</Link>.</Notice></div>
           {results.length === 0 ? (
             <Empty title={q ? `No cards match “${q}”` : "The catalog is empty"} action={<Link className="btn btn-secondary" href="/wallet/add?tab=custom">Create a custom card</Link>}>Try a shorter search, or add the card yourself with its earning rates.</Empty>
           ) : (
             <ul className="space-y-2">
               {results.map((c) => (
-                <li key={c.id} className="rounded-xl border border-line bg-surface">
+                <li key={c.id} className="card">
                   <details>
                     <summary className="flex cursor-pointer list-none flex-wrap items-center gap-3 p-3">
-                      <CardTile name={c.name} issuer={c.issuerName} size="sm" />
+                      <CardTile id={c.id} name={c.name} issuer={c.issuerName} size="md" />
                       <span className="min-w-0 flex-1">
                         <span className="block font-medium">{c.name}</span>
                         <span className="block text-[13px] text-muted">{c.issuerName} · {progName.get(c.programId) ?? c.programId} · {c.annualFeeCents ? `${money0(c.annualFeeCents)}/yr` : "no annual fee"}</span>
                       </span>
                       {held.has(c.id) && <Badge tone="info">In wallet</Badge>}
                       {c.status !== "active" && <Badge>{c.status === "discontinued" ? "Discontinued" : "Invite only"}</Badge>}
-                      <VerifyBadge verification={c.verification} />
                       <span className="btn btn-secondary btn-sm">Select</span>
                     </summary>
                     <form action={addCatalogCardAction} className="space-y-3 border-t border-line p-4">

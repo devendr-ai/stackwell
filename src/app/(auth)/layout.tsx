@@ -1,15 +1,26 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { Brand } from "@/components/brand";
+import { CardFan, SHOWCASE } from "@/components/card-fan";
 import { Flash } from "@/components/client";
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
-    <main id="main" className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-5 py-10">
-      <Link href="/" className="mb-6 text-sm font-semibold tracking-wide text-accent">STACKWELL</Link>
-      <Suspense>
-        <Flash />
-      </Suspense>
-      {children}
-    </main>
+    <div className="grid min-h-screen lg:grid-cols-2">
+      <aside className="hero hidden flex-col justify-between p-10 lg:flex">
+        <Link href="/"><Brand /></Link>
+        <div>
+          <CardFan cards={SHOWCASE} />
+          <p className="mx-auto mt-10 max-w-sm text-center text-2xl font-semibold leading-snug">The right card for every purchase.</p>
+          <p className="mx-auto mt-2 max-w-sm text-center text-white/70">Offers, credits, and bonuses, tracked in one place.</p>
+        </div>
+        <p className="text-[12.5px] text-white/55">Card images are Stackwell illustrations, not issuer artwork.</p>
+      </aside>
+      <main id="main" className="mx-auto flex w-full max-w-md flex-col justify-center px-5 py-10">
+        <Link href="/" className="mb-8 lg:hidden"><Brand tone="dark" /></Link>
+        <Suspense><Flash /></Suspense>
+        {children}
+      </main>
+    </div>
   );
 }

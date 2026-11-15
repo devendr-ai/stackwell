@@ -1,5 +1,8 @@
 import Link from "next/link";
+import { CardArt } from "@/components/card-art";
 import { Badge, Empty, Notice, VerifyBadge } from "@/components/ui";
+import { CategoryIcon } from "@/components/visuals";
+import type { WalletItem } from "@/services/wallet";
 import { CATEGORIES, categoryLabel } from "@/domain/categories";
 import { today } from "@/domain/dates";
 import type { CardEvaluation, Recommendation } from "@/domain/engine";
@@ -50,33 +53,40 @@ function Calc({ e, amountCents }: { e: CardEvaluation; amountCents: number }) {
   );
 }
 
-export function RecommendationView({ result, parsed, compact }: { result: Recommendation; parsed: ParsedQuery; compact?: boolean }) {
+export function RecommendationView({ result, parsed, compact, wallet = [] }: { result: Recommendation; parsed: ParsedQuery; compact?: boolean; wallet?: WalletItem[] }) {
   const { best, ranked } = result;
+  const art = (cardId: string, size: "sm" | "md" | "lg") => { const w = wallet.find((x) => x.uc.id === cardId); return w ? <CardArt id={w.uc.catalogCardId} name={w.card.name} issuer={w.card.issuerName} network={w.card.network} last4={w.uc.last4} size={size} /> : null; };
   if (!best) return <Empty title="No active cards" action={<Link href="/wallet/add" className="btn btn-primary">Add a card</Link>}>Add a card, or mark one active, to get a recommendation.</Empty>;
   const where = parsed.merchant?.name ?? (parsed.merchantText || categoryLabel(parsed.category));
   return (
     <div className="space-y-4">
       {parsed.categoryGuessed && <Notice tone="warn">We do not recognize “{parsed.merchantText}”, so this uses the <strong>Everything else</strong> category. Pick a category for a better answer.</Notice>}
-      <section aria-label="Best card" className="rounded-xl border-2 border-accent bg-surface p-5">
-        <div className="text-[12px] font-semibold uppercase tracking-wide text-accent">Best card for {where}</div>
-        <div className="mt-1 flex flex-wrap items-end justify-between gap-3">
-          <div><h2 className="text-2xl font-semibold">{best.cardName}</h2><div className="text-sm text-muted">{best.issuerName} · {categoryLabel(parsed.category)}{parsed.viaPortal ? " · via issuer portal" : ""}</div></div>
-          <div className="text-right"><div className="num text-3xl font-semibold text-accent">{money(best.totalValueCents)}</div><div className="text-sm text-muted">{pct(best.effectiveRatePct)} back on {money(parsed.amountCents)}</div></div>
+      <section aria-label="Best card" className="card overflow-hidden">
+        <div className="hero flex flex-wrap items-center gap-5 p-5 sm:p-6">
+          {!compact && art(best.cardId, "lg")}
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2 text-[12px] font-bold uppercase tracking-wider text-white/70"><CategoryIcon id={parsed.category} size="sm" /> Best card for {where}</div>
+            <h2 className="mt-1 text-2xl font-bold sm:text-3xl">{best.cardName}</h2>
+            <div className="text-sm text-white/70">{best.issuerName} · {categoryLabel(parsed.category)}{parsed.viaPortal ? " · via issuer portal" : ""}</div>
+          </div>
+          <div className="text-right"><div className="num text-4xl font-bold text-[#7ff0cf]">{money(best.totalValueCents)}</div><div className="text-sm text-white/70">{pct(best.effectiveRatePct)} back on {money(parsed.amountCents)}</div></div>
         </div>
-        <p className="mt-3 text-[15px]">{result.summary}</p>
+        <div className="p-5">
+        <p className="text-[15px]">{result.summary}</p>
         <div className="mt-2 flex flex-wrap gap-2">{best.dataQuality !== "verified" && <VerifyBadge verification={best.dataQuality} />}{best.offer && <Badge tone="good">Includes offer</Badge>}{best.unresolved.length > 0 && <Badge tone="warn">Has uncounted bonus</Badge>}</div>
         <details className="mt-3" open={!compact}><summary className="link cursor-pointer text-sm">How this was calculated</summary><div className="mt-2"><Calc e={best} amountCents={parsed.amountCents} /></div></details>
+        </div>
       </section>
 
       {ranked.length > 1 && (
-        <section aria-label="Other cards" className="rounded-xl border border-line bg-surface">
+        <section aria-label="Other cards" className="card">
           <h2 className="border-b border-line px-4 py-3 font-semibold">Your other cards</h2>
           <ul className="divide-y divide-line">
             {ranked.slice(1).map((e, i) => (
               <li key={e.cardId} className="px-4 py-3">
                 <details>
                   <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
-                    <span className="min-w-0"><span className="num mr-2 text-muted">{i + 2}.</span><span className="font-medium">{e.cardName}</span> <span className="text-[13px] text-muted">{rate(e.segments[0]?.multiplier ?? 0, e.programKind)} · {e.appliedRuleLabel}</span>{e.unresolved.length > 0 && <span className="ml-2"><Badge tone="warn">Uncounted bonus</Badge></span>}</span>
+                    <span className="flex min-w-0 items-center gap-3"><span className="num w-4 text-muted">{i + 2}</span>{art(e.cardId, "sm")}<span className="min-w-0"><span className="font-medium">{e.cardName}</span> <span className="text-[13px] text-muted">{rate(e.segments[0]?.multiplier ?? 0, e.programKind)} · {e.appliedRuleLabel}</span>{e.unresolved.length > 0 && <span className="ml-2"><Badge tone="warn">Uncounted bonus</Badge></span>}</span></span>
                     <span className="num shrink-0 font-semibold">{money(e.totalValueCents)} <span className="text-[13px] font-normal text-muted">{pct(e.effectiveRatePct)}</span></span>
                   </summary>
                   <div className="mt-2 rounded-lg bg-surface-2 p-3"><Calc e={e} amountCents={parsed.amountCents} /></div>
@@ -87,7 +97,7 @@ export function RecommendationView({ result, parsed, compact }: { result: Recomm
         </section>
       )}
 
-      <details className="rounded-xl border border-line bg-surface px-4 py-3 text-sm">
+      <details className="card px-4 py-3 text-sm">
         <summary className="cursor-pointer font-medium">Assumptions behind every recommendation</summary>
         <ul className="mt-2 list-disc space-y-1 pl-5 text-muted">{result.assumptions.map((a) => <li key={a}>{a}</li>)}<li>Inactive cards are left out. Offers must be marked activated to count.</li></ul>
       </details>

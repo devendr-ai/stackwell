@@ -2,6 +2,8 @@ import Link from "next/link";
 import { CopyLink } from "@/components/client";
 import { parseQuery, RecommendForm, RecommendationView, runRecommendation, type RecQuery } from "@/components/recommendation";
 import { Empty, PageHeader, Panel } from "@/components/ui";
+import { CategoryIcon, MerchantAvatar } from "@/components/visuals";
+import { categoryLabel } from "@/domain/categories";
 import { MERCHANTS } from "@/domain/merchants";
 import { requireUser } from "@/lib/session";
 
@@ -23,11 +25,14 @@ export default async function RecommendPage({ searchParams }: { searchParams: Pr
         <datalist id="merchants">{MERCHANTS.map((m) => <option key={m.id} value={m.name} />)}</datalist>
       </Panel>
 
-      {data ? <RecommendationView result={data.result} parsed={parsed} /> : (
+      {data ? <RecommendationView result={data.result} parsed={parsed} wallet={data.wallet} /> : (
         <>
           <Empty title="Pick a merchant or a category">Enter where you are shopping, or choose a spending category. Amount defaults to $100.</Empty>
           <div className="mt-6"><h2 className="mb-2 text-sm font-medium text-muted">Common merchants</h2>
-            <ul className="flex flex-wrap gap-2">{POPULAR.map((id) => { const m = MERCHANTS.find((x) => x.id === id)!; return <li key={id}><Link className="btn btn-secondary btn-sm" href={`/recommend?merchant=${encodeURIComponent(m.name)}`}>{m.name}</Link></li>; })}</ul>
+            <ul className="grid gap-3 sm:grid-cols-3 lg:grid-cols-4">{POPULAR.map((id) => { const m = MERCHANTS.find((x) => x.id === id)!; return <li key={id}><Link className="card flex items-center gap-3 p-3 transition-transform hover:-translate-y-0.5" href={`/recommend?merchant=${encodeURIComponent(m.name)}`}><MerchantAvatar name={m.name} /><span className="min-w-0"><span className="block truncate font-semibold">{m.name}</span><span className="block truncate text-[12.5px] text-muted">{categoryLabel(m.category)}</span></span></Link></li>; })}</ul>
+          </div>
+          <div className="mt-6"><h2 className="mb-2 text-sm font-medium text-muted">Or by category</h2>
+            <ul className="flex flex-wrap gap-2">{["dining", "groceries", "gas", "flights", "hotels", "online_shopping", "streaming", "drugstores", "transit", "other"].map((c) => <li key={c}><Link className="inline-flex items-center gap-2 rounded-full border border-line bg-surface py-1 pl-1 pr-3 text-sm font-medium hover:bg-surface-2" href={`/recommend?category=${c}`}><CategoryIcon id={c} size="sm" />{categoryLabel(c).split(" (")[0]}</Link></li>)}</ul>
           </div>
         </>
       )}

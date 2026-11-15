@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Submit } from "@/components/client";
 import { Back, Badge, Empty, Field, Notice, PageHeader, SourceBadge } from "@/components/ui";
+import { MerchantAvatar } from "@/components/visuals";
 import { daysBetween, today } from "@/domain/dates";
 import { listConnections } from "@/integrations/service";
 import { dateShort, inDays, money0 } from "@/lib/format";
@@ -36,7 +37,7 @@ export default async function OffersPage({ searchParams }: { searchParams: Promi
 
       {wallet.length === 0 ? <Empty title="Add a card first" action={<Link href="/wallet/add" className="btn btn-primary">Add a card</Link>}>Offers belong to a card in your wallet.</Empty> : (
         <>
-          <details open={sp.add === "1" || all.length === 0} className="mb-6 rounded-xl border border-line bg-surface">
+          <details open={sp.add === "1" || all.length === 0} className="card mb-6">
             <summary className="cursor-pointer px-4 py-3 font-semibold">Add an offer</summary>
             <form action={createOfferAction} className="grid gap-3 border-t border-line p-4 sm:grid-cols-2 lg:grid-cols-4">
               <Back href={back} />
@@ -69,13 +70,16 @@ export default async function OffersPage({ searchParams }: { searchParams: Promi
                 const left = o.expiresOn ? daysBetween(on, o.expiresOn) : null;
                 const open = o.state === "available" || o.state === "activated";
                 return (
-                  <li key={o.id} className={`rounded-xl border border-line bg-surface p-4 ${open ? "" : "opacity-75"}`}>
+                  <li key={o.id} className={`card p-4 ${open ? "" : "opacity-75"}`}>
                     <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div className="min-w-0">
+                      <div className="flex min-w-0 gap-3">
+                        <MerchantAvatar name={o.merchant} size="lg" />
+                        <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2"><h2 className="text-lg font-semibold">{o.merchant}</h2><Badge tone={TONE[o.state]}>{LABEL[o.state]}</Badge><SourceBadge source={o.source} />{o.favorite && <Badge tone="info">Favorite</Badge>}</div>
-                        <div className="mt-0.5 font-medium text-accent">{describeOfferReward(o)}</div>
+                        <div className="mt-0.5 font-semibold text-good">{describeOfferReward(o)}</div>
                         <div className="mt-1 text-[13px] text-muted">{[o.cardName, o.minSpendCents ? `min spend ${money0(o.minSpendCents)}` : null, o.expiresOn ? `${o.state === "expired" ? "expired" : "expires"} ${dateShort(o.expiresOn)}${open && left != null ? ` (${inDays(left)})` : ""}` : "no end date on file", o.usedOn ? `used ${dateShort(o.usedOn)}` : null].filter(Boolean).join(" · ")}</div>
                         {o.terms && <p className="mt-1 text-[13px] text-muted">{o.terms}</p>}
+                        </div>
                       </div>
                       <div className="flex flex-wrap items-center gap-2">
                         {o.state === "available" && (o.source !== "manual" && canActivate.has(o.userCardId)
