@@ -11,7 +11,10 @@ export const users = pgTable("users", {
   id: id(),
   email: text("email").notNull().unique(),
   name: text("name").notNull(),
-  passwordHash: text("password_hash").notNull(),
+  /** Null for accounts that only sign in with Google. */
+  passwordHash: text("password_hash"),
+  /** Google account subject id. Stable per Google account; email can change, this cannot. */
+  googleSub: text("google_sub").unique(),
   role: text("role").$type<"user" | "admin">().notNull().default("user"),
   createdAt: createdAt(),
 });

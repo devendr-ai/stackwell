@@ -58,7 +58,7 @@ export async function signIn(input: { email: string; password: string; userAgent
   const [user] = await db.select().from(schema.users).where(eq(schema.users.email, email));
   // Verify against a dummy hash when the user does not exist so timing does not reveal which emails are registered.
   const ok = await verifyPassword(input.password, user?.passwordHash ?? DUMMY_HASH);
-  if (!user || !ok) throw new AuthError("Email or password is incorrect.");
+  if (!user || !user.passwordHash || !ok) throw new AuthError("Email or password is incorrect.");
   // Role follows ADMIN_EMAILS, so an operator can grant or remove editor access without touching the database.
   const shouldBeAdmin = adminEmails().includes(email);
   if (shouldBeAdmin !== (user.role === "admin")) {
@@ -69,6 +69,48 @@ export async function signIn(input: { email: string; password: string; userAgent
   const session = await createSession(user.id, input.userAgent);
   await audit({ userId: user.id, actor: "user", action: "session.created" });
   return { user, ...session };
+}
+
+export interface GoogleIdentity { sub: string; email: string; name: string }
+
+/**
+ * Sign in or sign up with a Google identity whose email Google has verified.
+ *  - Known Google subject: sign in.
+ *  - Same email as an existing password account: link it. Because Stackwell never verified that account's
+ *    email, the old password is removed and every session is revoked, so whoever first registered the
+ *    address with a password cannot keep access to an account that now belongs to the Google owner.
+ *  - Otherwise: create a new account with no password.
+ */
+export async function signInWithGoogle(id: GoogleIdentity, userAgent?: string | null) {
+  const email = normEmail(id.email);
+  if (!id.sub || !EMAIL_RE.test(email)) throw new AuthError("Google did not return a usable account.");
+  const db = await getDb();
+  let [user] = await db.select().from(schema.users).where(eq(schema.users.googleSub, id.sub));
+  let event = "session.created_google";
+  if (!user) {
+    const [byEmail] = await db.select().from(schema.users).where(eq(schema.users.email, email));
+    if (byEmail) {
+      if (byEmail.googleSub) throw new AuthError("This email is linked to a different Google account.");
+      [user] = await db.update(schema.users).set({ googleSub: id.sub, passwordHash: null }).where(eq(schema.users.id, byEmail.id)).returning();
+      await db.delete(schema.sessions).where(eq(schema.sessions.userId, user.id));
+      event = "account.google_linked";
+    } else {
+      const allowed = signupAllowlist();
+      if (allowed.length && !allowed.includes(email) && !adminEmails().includes(email)) throw new AuthError("Sign-ups are limited to invited email addresses on this site.");
+      const name = id.name.trim().slice(0, 80) || email.split("@")[0];
+      [user] = await db.insert(schema.users).values({ email, name, passwordHash: null, googleSub: id.sub, role: adminEmails().includes(email) ? "admin" : "user" }).returning();
+      await db.insert(schema.userSettings).values({ userId: user.id, preference: DEFAULT_PREFERENCE, notifications: DEFAULT_NOTIFICATIONS, valuations: {}, spendingProfile: {} });
+      event = "account.created_google";
+    }
+  }
+  const shouldBeAdmin = adminEmails().includes(user.email);
+  if (shouldBeAdmin !== (user.role === "admin")) {
+    user.role = shouldBeAdmin ? "admin" : "user";
+    await db.update(schema.users).set({ role: user.role }).where(eq(schema.users.id, user.id));
+  }
+  const session = await createSession(user.id, userAgent);
+  await audit({ userId: user.id, actor: "user", action: event });
+  return { user, ...session, linked: event === "account.google_linked", created: event === "account.created_google" };
 }
 
 const DUMMY_HASH = "scrypt$32768$8$1$AAAAAAAAAAAAAAAAAAAAAA==$" + Buffer.alloc(64).toString("base64");
@@ -103,7 +145,9 @@ export async function revokeAllSessions(userId: string) {
 export async function changePassword(userId: string, current: string, next: string) {
   const db = await getDb();
   const [user] = await db.select().from(schema.users).where(eq(schema.users.id, userId));
-  if (!user || !(await verifyPassword(current, user.passwordHash))) throw new AuthError("Current password is incorrect.");
+  if (!user) throw new AuthError("Account not found.");
+  // Accounts created with Google have no password yet; they may set one without a current password.
+  if (user.passwordHash && !(await verifyPassword(current, user.passwordHash))) throw new AuthError("Current password is incorrect.");
   if (next.length < 10) throw new AuthError("New password must be at least 10 characters.");
   await db.update(schema.users).set({ passwordHash: await hashPassword(next) }).where(eq(schema.users.id, userId));
   await db.delete(schema.sessions).where(eq(schema.sessions.userId, userId));
@@ -156,7 +200,8 @@ export async function exportUserData(userId: string) {
 export async function deleteAccount(userId: string, password: string, revokeConnections: (userId: string) => Promise<void>) {
   const db = await getDb();
   const [user] = await db.select().from(schema.users).where(eq(schema.users.id, userId));
-  if (!user || !(await verifyPassword(password, user.passwordHash))) throw new AuthError("Password is incorrect.");
+  if (!user) throw new AuthError("Account not found.");
+  if (user.passwordHash && !(await verifyPassword(password, user.passwordHash))) throw new AuthError("Password is incorrect.");
   await revokeConnections(userId); // revoke provider access before we lose the tokens
   await db.transaction(async (tx) => {
     await tx.update(schema.auditLog).set({ userId: null, meta: {} }).where(eq(schema.auditLog.userId, userId));

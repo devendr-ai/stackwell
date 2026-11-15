@@ -60,6 +60,14 @@ More detail: [docs/STATUS.md](docs/STATUS.md).
 - `GET /api/health` reports database and job-queue health.
 - Secrets live only in environment variables. `.env*` files and `.data/` are git-ignored.
 
+## Google sign-in (optional)
+
+1. In Google Cloud Console, create an OAuth consent screen (External) and an OAuth client of type **Web application**.
+2. Add `<APP_URL>/api/auth/google/callback` as an authorized redirect URI (for local development: `http://localhost:3000/api/auth/google/callback`).
+3. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. The Google buttons appear only when both are set.
+
+Only the `openid email profile` scopes are requested. If a Google account's verified email matches an existing password account, the two are linked and the old password and sessions are removed, because that account's email was never verified.
+
 ## Deploying to Vercel + Neon
 
 1. Import the GitHub repository into Vercel (framework: Next.js). `vercel.json` sets the build command to `npm run vercel-build`, which applies database migrations and then builds.

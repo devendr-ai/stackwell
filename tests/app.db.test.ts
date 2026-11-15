@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { diffCards, editAndPublish, findConflicts, listChangeRequests, loadCards, publishCard, reviewChangeRequest, runImport, submitCorrection, cardRevisions } from "@/catalog/service";
-import { deleteAccount, exportUserData, signIn, signUp, updateSettings, userForToken } from "@/services/accounts";
+import { changePassword, deleteAccount, exportUserData, signIn, signInWithGoogle, signUp, updateSettings, userForToken } from "@/services/accounts";
 import { addCatalogCard, addCustomCard, addManualTransaction, getWallet, recommendFor, removeCard, setRuleSelection, updateCardDetails, updateManualSnapshot } from "@/services/wallet";
 import { createOffer, deleteOffer, listOffers, setOfferStatus } from "@/services/offers";
 import { benefitsOverview, createTracker, listTrackers, logBenefitUsage, setBenefitState, updateTracker } from "@/services/benefits";
@@ -39,6 +39,41 @@ describe("authentication", () => {
     await expect(signIn({ email, password: "wrong password!!" })).rejects.toThrow(/incorrect/);
     await expect(signIn({ email: "nobody@example.test", password: "whatever12345" })).rejects.toThrow(/incorrect/);
     expect(await userForToken("forged-token")).toBeNull();
+  });
+
+  it("signs in with Google: creates, reuses, and safely links accounts", async () => {
+    const db = await getDb();
+    const email = `g-${Date.now()}@example.test`;
+    const first = await signInWithGoogle({ sub: "sub-1-" + email, email: email.toUpperCase(), name: "Gee" });
+    expect(first).toMatchObject({ created: true, linked: false });
+    expect(first.user).toMatchObject({ email, passwordHash: null, name: "Gee" });
+    expect((await userForToken(first.token))?.id).toBe(first.user.id);
+    // Same Google account again, even if its email changed, is the same user.
+    const again = await signInWithGoogle({ sub: "sub-1-" + email, email: "renamed-" + email, name: "Gee" });
+    expect(again).toMatchObject({ created: false, linked: false });
+    expect(again.user.id).toBe(first.user.id);
+    // No password: email sign-in is impossible until one is set, and one can be set without a current password.
+    await expect(signIn({ email, password: "" })).rejects.toThrow(/incorrect/);
+    await changePassword(first.user.id, "", "a brand new password");
+    expect((await signIn({ email, password: "a brand new password" })).user.id).toBe(first.user.id);
+
+    // Linking: an existing password account with the same (never verified) email loses its password and sessions.
+    const victim = `victim-${Date.now()}@example.test`;
+    const squatter = await signUp({ email: victim, name: "Squatter", password: "attacker knows this" });
+    const squatSession = await signIn({ email: victim, password: "attacker knows this" });
+    const linked = await signInWithGoogle({ sub: "sub-2-" + victim, email: victim, name: "Real Owner" });
+    expect(linked).toMatchObject({ linked: true, created: false });
+    expect(linked.user.id).toBe(squatter.id);
+    expect(await userForToken(squatSession.token)).toBeNull();
+    await expect(signIn({ email: victim, password: "attacker knows this" })).rejects.toThrow(/incorrect/);
+    // A different Google account cannot take over an email that is already linked.
+    await expect(signInWithGoogle({ sub: "sub-3-other", email: victim, name: "X" })).rejects.toThrow(/different Google account/);
+    // Passwordless accounts can be deleted with the typed confirmation alone.
+    await deleteAccount(linked.user.id, "", async () => {});
+    expect(await db.select().from(s.users).where(eq(s.users.id, linked.user.id))).toHaveLength(0);
+
+    process.env.SIGNUP_ALLOWED_EMAILS = "someone@example.test";
+    try { await expect(signInWithGoogle({ sub: "sub-4", email: "outsider@example.test", name: "O" })).rejects.toThrow(/invited/); } finally { delete process.env.SIGNUP_ALLOWED_EMAILS; }
   });
 
   it("limits sign-up to invited addresses when an allowlist is set", async () => {

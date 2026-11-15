@@ -16,6 +16,7 @@ export default async function SettingsPage() {
   const user = await requireUser();
   const db = await getDb();
   const [settings, programs, auditRows] = await Promise.all([getSettings(user.id), loadPrograms(), db.select().from(schema.auditLog).where(eq(schema.auditLog.userId, user.id)).orderBy(desc(schema.auditLog.createdAt)).limit(40)]);
+  const hasPassword = !!user.passwordHash;
   const n = settings.notifications;
   const p = settings.preference;
 
@@ -65,11 +66,11 @@ export default async function SettingsPage() {
 
         <Panel id="security" title="Security">
           <form action={passwordAction} className="grid gap-3 sm:grid-cols-3">
-            <Field label="Current password"><input type="password" name="current" className="input" autoComplete="current-password" required /></Field>
+            {hasPassword ? <Field label="Current password"><input type="password" name="current" className="input" autoComplete="current-password" required /></Field> : <p className="self-center text-sm text-muted">You sign in with Google and have no password. Set one to also sign in with email.</p>}
             <Field label="New password" hint="At least 10 characters."><input type="password" name="next" className="input" autoComplete="new-password" required minLength={10} /></Field>
-            <div className="self-end pb-[22px]"><Submit className="btn btn-secondary">Change password</Submit></div>
+            <div className="self-end pb-[22px]"><Submit className="btn btn-secondary">{hasPassword ? "Change password" : "Set password"}</Submit></div>
           </form>
-          <p className="mt-1 text-[13px] text-muted">Changing your password signs you out everywhere.</p>
+          <p className="mt-1 text-[13px] text-muted">Changing your password signs you out everywhere.{user.googleSub ? " Google sign-in is linked to this account." : ""}</p>
           <form action={signOutAllAction} className="mt-4"><Submit className="btn btn-secondary">Sign out on all devices</Submit></form>
         </Panel>
 
@@ -89,7 +90,7 @@ export default async function SettingsPage() {
         <Panel id="danger" title="Delete account">
           <Notice tone="danger">This permanently deletes your account, cards, transactions, offers, benefit history, and notifications, and revokes every connection. It cannot be undone. Download your data first if you want a copy.</Notice>
           <form action={deleteAccountAction} className="mt-3 grid gap-3 sm:grid-cols-3">
-            <Field label="Password"><input type="password" name="password" className="input" autoComplete="current-password" required /></Field>
+            {hasPassword && <Field label="Password"><input type="password" name="password" className="input" autoComplete="current-password" required /></Field>}
             <Field label="Type DELETE to confirm"><input name="confirm" className="input" autoComplete="off" required /></Field>
             <div className="self-end"><Submit className="btn btn-danger" pendingText="Deleting…">Delete my account</Submit></div>
           </form>
