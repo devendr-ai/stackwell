@@ -1,0 +1,27 @@
+/**
+ * Company logos for merchants and banks, shown at the project owner's direction to identify each company.
+ * Logos are trademarks of their owners and no license has been obtained. Nothing is stored in this repository:
+ * the visitor's browser requests each icon from Google's public favicon service using only the company's
+ * domain name. Set BRAND_LOGOS=off to show generated letter tiles instead.
+ */
+import { findMerchant } from "@/domain/merchants";
+
+const BANK_DOMAINS: Record<string, string> = {
+  "chase": "chase.com", "american express": "americanexpress.com", "capital one": "capitalone.com", "citi": "citi.com",
+  "wells fargo": "wellsfargo.com", "discover": "discover.com", "bank of america": "bankofamerica.com",
+};
+
+export const brandLogosEnabled = () => process.env.BRAND_LOGOS !== "off";
+const icon = (domain: string) => `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=128`;
+
+export function merchantLogoUrl(name: string): string | null {
+  if (!brandLogosEnabled()) return null;
+  const domain = findMerchant(name)?.domains[0];
+  return domain ? icon(domain) : null;
+}
+
+export function bankLogoUrl(name: string): string | null {
+  if (!brandLogosEnabled()) return null;
+  const domain = BANK_DOMAINS[name.trim().toLowerCase()];
+  return domain ? icon(domain) : null;
+}

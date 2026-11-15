@@ -59,6 +59,10 @@ At the project owner's direction, the app shows issuer-published card images for
 - **Fragility**: URLs were checked on 2026-11-15. Issuers move files without notice; Wells Fargo paths include a release version and will break soonest.
 - **Not imported**: the card images stored in the `fuermosi777/rewards` repository are still never used.
 
+## Company logos
+
+Merchant and bank logos are shown the same way as card images, at the project owner's direction: no license, loaded by the visitor's browser at view time, nothing stored in this repository (`src/catalog/brand-logos.ts`). They come from Google's public favicon service, which receives only the company's domain name (for example `starbucks.com`), never anything about the user's account. Unknown merchants, the sandbox banks, and custom cards show a generated letter tile. Set `BRAND_LOGOS=off` to disable.
+
 ## Catalog operations
 
 - **Adapter boundary**: `CatalogAdapter` (`src/catalog/adapter.ts`) returns normalized cards, programs, issuers, warnings, and a revision id. Adapters never write to the database.

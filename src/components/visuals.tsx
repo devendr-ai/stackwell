@@ -1,5 +1,7 @@
 import { BedDouble, Briefcase, Bus, Car, CircleDollarSign, Dumbbell, Fuel, Hammer, Home, Megaphone, Package, Pill, Plane, ShoppingBag, ShoppingCart, Store, Ticket, Tv, Utensils, Warehouse, Wifi, Zap, type LucideIcon } from "lucide-react";
+import { merchantLogoUrl } from "@/catalog/brand-logos";
 import { categoryLabel } from "@/domain/categories";
+import { LogoImg } from "./logo-img";
 
 const CAT: Record<string, [LucideIcon, number]> = {
   dining: [Utensils, 14], food_delivery: [Utensils, 28], groceries: [ShoppingCart, 145], online_groceries: [ShoppingCart, 160], wholesale_clubs: [Warehouse, 200], superstores: [Store, 215],
@@ -20,8 +22,14 @@ export function CategoryIcon({ id, size = "md" }: { id: string; size?: "sm" | "m
   );
 }
 
-/** Letter avatar for a merchant. Generated color; not a brand mark. */
+/** Merchant logo when one is known, otherwise a generated letter tile. */
 export function MerchantAvatar({ name, size = "md" }: { name: string; size?: "md" | "lg" }) {
+  const src = merchantLogoUrl(name);
+  const tile = <LetterTile name={name} size={size} />;
+  return src ? <LogoImg src={src} alt={`${name} logo`} className={size === "lg" ? "h-12 w-12 rounded-2xl" : "h-10 w-10 rounded-xl"} fallback={tile} /> : tile;
+}
+
+function LetterTile({ name, size }: { name: string; size: "md" | "lg" }) {
   let h = 0;
   for (const ch of name) h = (h * 33 + ch.charCodeAt(0)) % 360;
   return (
