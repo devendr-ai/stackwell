@@ -19,7 +19,8 @@ const MIGRATIONS = path.join(process.cwd(), "drizzle");
 const g = globalThis as unknown as { __stackwellDb?: Promise<DB> };
 
 async function create(): Promise<DB> {
-  const url = process.env.DATABASE_URL;
+  // Tests always use the in-memory database, even if a DATABASE_URL leaks in from the environment.
+  const url = process.env.STACKWELL_DB === "memory" ? undefined : process.env.DATABASE_URL;
   if (url) {
     const { Pool } = await import("pg");
     const { drizzle } = await import("drizzle-orm/node-postgres");

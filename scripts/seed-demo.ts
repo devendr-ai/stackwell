@@ -10,6 +10,7 @@ import { createOffer } from "../src/services/offers";
 import { addCatalogCard } from "../src/services/wallet";
 import { addDays, today } from "../src/domain/dates";
 
+if (process.env.DATABASE_URL && process.env.SEED_ALLOW_REMOTE !== "true") { console.error("DATABASE_URL is set. Refusing to seed demo data into a remote database (set SEED_ALLOW_REMOTE=true to override)."); process.exit(1); }
 if (process.env.NODE_ENV === "production") { console.error("Refusing to seed demo data in production."); process.exit(1); }
 
 (async () => {
