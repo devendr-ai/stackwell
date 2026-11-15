@@ -17,30 +17,30 @@ export default async function Landing() {
   if (await currentUser()) redirect("/dashboard");
   return (
     <main id="main">
-      <section className="hero">
+      <section className="hero border-x-0 border-t-0">
         <div className="mx-auto max-w-6xl px-5 pb-16 pt-6 sm:pb-24">
           <div className="flex items-center justify-between">
             <Brand />
-            <div className="flex gap-2"><Link href="/login" className="btn text-white hover:bg-white/10">Sign in</Link><Link href="/signup" className="btn bg-white text-[#0b1030] hover:bg-white/90">Get started</Link></div>
+            <div className="flex gap-2"><Link href="/login" className="btn btn-ghost">Sign in</Link><Link href="/signup" className="btn btn-primary">Get started</Link></div>
           </div>
           <div className="mt-14 grid items-center gap-12 lg:grid-cols-[1.1fr_1fr]">
             <div>
-              <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-[13px] font-medium text-white/90"><BadgeCheck className="h-4 w-4 text-[#6ee7c5]" /> No card numbers. No bank passwords.</div>
+              <div className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1 text-[13px] font-medium text-ink/80"><BadgeCheck className="h-4 w-4 text-good" /> No card numbers. No bank passwords.</div>
               <h1 className="mt-5 text-4xl font-bold leading-[1.08] sm:text-6xl">Earn more from the cards you already have.</h1>
-              <p className="mt-5 max-w-xl text-lg text-white/75">Stackwell tells you which card to use, keeps track of your offers and credits, and shows what your wallet is really worth.</p>
+              <p className="mt-5 max-w-xl text-lg text-ink/75">Stackwell tells you which card to use, keeps track of your offers and credits, and shows what your wallet is really worth.</p>
               <div className="mt-8 flex flex-wrap gap-3">
-                <Link href="/signup" className="btn bg-white px-5 text-base text-[#0b1030] hover:bg-white/90">Create free account <ArrowRight className="h-4 w-4" /></Link>
-                <Link href="/login" className="btn border border-white/25 px-5 text-base text-white hover:bg-white/10">Sign in</Link>
+                <Link href="/signup" className="btn btn-primary px-5 text-base">Create free account <ArrowRight className="h-4 w-4" /></Link>
+                <Link href="/login" className="btn btn-secondary px-5 text-base">Sign in</Link>
               </div>
             </div>
             <div className="relative">
               <CardFan cards={SHOWCASE} />
-              <div className="mx-auto mt-8 max-w-sm rounded-2xl bg-white/95 p-4 text-[#0d1226] shadow-2xl">
-                <div className="text-[11px] font-bold uppercase tracking-wider text-[#3b4cf5]">Example · Best card for groceries</div>
+              <div className="mx-auto mt-8 max-w-sm rounded-2xl border border-line bg-surface p-4 text-ink shadow-xl">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-accent">Example · Best card for groceries</div>
                 <div className="mt-2 flex items-center gap-3">
                   <CategoryIcon id="groceries" size="lg" />
-                  <div className="min-w-0 flex-1"><div className="font-semibold">Gold Card</div><div className="text-[13px] text-[#5a6382]">4x points on $120</div></div>
-                  <div className="text-right"><div className="num text-2xl font-bold text-[#06956f]">$5.76</div><div className="text-[12px] text-[#5a6382]">4.8% back</div></div>
+                  <div className="min-w-0 flex-1"><div className="font-semibold">Gold Card</div><div className="text-[13px] text-muted">4x points on $120</div></div>
+                  <div className="text-right"><div className="num text-2xl font-bold text-good">$5.76</div><div className="text-[12px] text-muted">4.8% back</div></div>
                 </div>
               </div>
             </div>

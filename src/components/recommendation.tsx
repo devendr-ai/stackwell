@@ -65,11 +65,11 @@ export function RecommendationView({ result, parsed, compact, wallet = [] }: { r
         <div className="hero flex flex-wrap items-center gap-5 p-5 sm:p-6">
           {!compact && art(best.cardId, "lg")}
           <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2 text-[12px] font-bold uppercase tracking-wider text-white/70"><CategoryIcon id={parsed.category} size="sm" /> Best card for {where}</div>
+            <div className="flex items-center gap-2 text-[12px] font-bold uppercase tracking-wider text-ink/70"><CategoryIcon id={parsed.category} size="sm" /> Best card for {where}</div>
             <h2 className="mt-1 text-2xl font-bold sm:text-3xl">{best.cardName}</h2>
-            <div className="text-sm text-white/70">{best.issuerName} · {categoryLabel(parsed.category)}{parsed.viaPortal ? " · via issuer portal" : ""}</div>
+            <div className="text-sm text-ink/70">{best.issuerName} · {categoryLabel(parsed.category)}{parsed.viaPortal ? " · via issuer portal" : ""}</div>
           </div>
-          <div className="text-right"><div className="num text-4xl font-bold text-[#7ff0cf]">{money(best.totalValueCents)}</div><div className="text-sm text-white/70">{pct(best.effectiveRatePct)} back on {money(parsed.amountCents)}</div></div>
+          <div className="text-right"><div className="num text-4xl font-bold text-good">{money(best.totalValueCents)}</div><div className="text-sm text-ink/70">{pct(best.effectiveRatePct)} back on {money(parsed.amountCents)}</div></div>
         </div>
         <div className="p-5">
         <p className="text-[15px]">{result.summary}</p>

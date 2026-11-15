@@ -30,23 +30,23 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const initial = user.name.trim().charAt(0).toUpperCase() || "?";
   return (
     <div className="lg:grid lg:min-h-screen lg:grid-cols-[248px_1fr]">
-      <aside className="sticky top-0 hidden h-screen flex-col bg-nav lg:flex" style={{ backgroundImage: "radial-gradient(120% 60% at 0% 0%, rgb(91 107 255 / 0.28), transparent 60%), radial-gradient(90% 50% at 100% 100%, rgb(25 195 160 / 0.16), transparent 60%)" }}>
+      <aside className="sticky top-0 hidden h-screen flex-col border-r border-line bg-surface lg:flex">
         <Link href="/dashboard" className="px-5 pb-5 pt-6"><Brand /></Link>
         <nav aria-label="Main" className="flex-1 space-y-1 overflow-y-auto px-3"><NavLinks items={items} orientation="side" /></nav>
-        <div className="m-3 flex items-center gap-3 rounded-2xl bg-white/6 p-3">
-          <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-full font-bold text-white" style={{ background: "linear-gradient(135deg, #5b6bff, #19c3a0)" }}>{initial}</span>
+        <div className="m-3 flex items-center gap-3 rounded-2xl bg-surface-2 p-3">
+          <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-full font-bold text-white" style={{ background: "linear-gradient(135deg, #f28a5b, #c9482a)" }}>{initial}</span>
           <div className="min-w-0 flex-1">
-            <div className="truncate text-sm font-semibold text-white">{user.name}</div>
-            <div className="truncate text-[12px] text-nav-ink">{user.email}</div>
+            <div className="truncate text-sm font-semibold">{user.name}</div>
+            <div className="truncate text-[12px] text-muted">{user.email}</div>
           </div>
-          <form action={logoutAction}><button aria-label="Sign out" title="Sign out" className="grid h-8 w-8 place-items-center rounded-lg text-nav-ink hover:bg-white/10 hover:text-white"><LogOut className="h-4 w-4" /></button></form>
+          <form action={logoutAction}><button aria-label="Sign out" title="Sign out" className="grid h-8 w-8 place-items-center rounded-lg text-muted hover:bg-line/60 hover:text-ink"><LogOut className="h-4 w-4" /></button></form>
         </div>
       </aside>
       <div className="min-w-0">
-        <header className="sticky top-0 z-20 bg-nav lg:hidden">
+        <header className="sticky top-0 z-20 border-b border-line bg-surface lg:hidden">
           <div className="flex items-center justify-between px-4 py-3">
             <Link href="/dashboard"><Brand /></Link>
-            <form action={logoutAction}><button className="text-[13px] text-nav-ink underline underline-offset-2">Sign out</button></form>
+            <form action={logoutAction}><button className="text-[13px] text-muted underline underline-offset-2">Sign out</button></form>
           </div>
           <nav aria-label="Main" className="flex gap-1 overflow-x-auto px-3 pb-2.5"><NavLinks items={items} orientation="bar" /></nav>
         </header>

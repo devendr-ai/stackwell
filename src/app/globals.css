@@ -1,49 +1,53 @@
 @import "tailwindcss";
 
 :root {
-  --bg: #f2f4fb;
+  --bg: #fdf6f0;
   --surface: #ffffff;
-  --surface-2: #f6f7fc;
-  --ink: #0d1226;
-  --muted: #5a6382;
-  --line: #e3e6f2;
-  --accent: #3b4cf5;
+  --surface-2: #fbf1e9;
+  --ink: #2b1a13;
+  --muted: #76615a;
+  --line: #f0dfd3;
+  --accent: #c9482a;
   --accent-ink: #ffffff;
-  --accent-soft: #e8ebff;
-  --good: #06956f;
-  --good-soft: #dcf5ec;
-  --warn: #9a5800;
-  --warn-soft: #fff0d2;
+  --accent-soft: #fde3d6;
+  --good: #0b7f5f;
+  --good-soft: #def4ea;
+  --warn: #8f5a00;
+  --warn-soft: #fdefc9;
   --danger: #b3261e;
-  --danger-soft: #fde7e4;
-  --info: #1f5fa8;
-  --info-soft: #e2eefb;
-  --nav: #0b1030;
-  --nav-ink: #b9bfe3;
-  --shadow: 0 1px 2px rgb(13 18 38 / 0.04), 0 8px 24px -12px rgb(13 18 38 / 0.12);
+  --danger-soft: #fde4e1;
+  --info: #7a4a2a;
+  --info-soft: #fbeadd;
+  --hero-a: #ffe9dc;
+  --hero-b: #fff6ee;
+  --hero-glow: rgb(244 139 92 / 0.38);
+  --hero-glow-2: rgb(250 204 120 / 0.35);
+  --shadow: 0 1px 2px rgb(92 45 20 / 0.05), 0 10px 26px -14px rgb(92 45 20 / 0.18);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #080b1a;
-    --surface: #11152a;
-    --surface-2: #171c36;
-    --ink: #eef0fb;
-    --muted: #9aa2c6;
-    --line: #242a4b;
-    --accent: #8090ff;
-    --accent-ink: #0a0d22;
-    --accent-soft: #1b2152;
-    --good: #3dd6a8;
-    --good-soft: #0e3328;
+    --bg: #17100d;
+    --surface: #211813;
+    --surface-2: #2a1f19;
+    --ink: #f8ede6;
+    --muted: #bfa99d;
+    --line: #3a2b23;
+    --accent: #f59570;
+    --accent-ink: #2a120a;
+    --accent-soft: #46271b;
+    --good: #5fd8b0;
+    --good-soft: #123329;
     --warn: #f3c56a;
     --warn-soft: #3a2d10;
     --danger: #f59086;
     --danger-soft: #3f1b18;
-    --info: #8fbdf2;
-    --info-soft: #162a44;
-    --nav: #060817;
-    --nav-ink: #a9b0d8;
+    --info: #e9bf9f;
+    --info-soft: #33241b;
+    --hero-a: #3a2118;
+    --hero-b: #241812;
+    --hero-glow: rgb(217 84 43 / 0.35);
+    --hero-glow-2: rgb(180 120 30 / 0.22);
     --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 10px 30px -14px rgb(0 0 0 / 0.6);
   }
 }
@@ -60,8 +64,6 @@
   --color-accent-soft: var(--accent-soft);
   --color-good: var(--good);
   --color-good-soft: var(--good-soft);
-  --color-nav: var(--nav);
-  --color-nav-ink: var(--nav-ink);
   --color-warn: var(--warn);
   --color-warn-soft: var(--warn-soft);
   --color-danger: var(--danger);
@@ -87,18 +89,19 @@ h1, h2, h3 { text-wrap: balance; letter-spacing: -0.01em; }
   .input:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: var(--accent); }
   .card { @apply rounded-2xl border border-line bg-surface; box-shadow: var(--shadow); }
   .hero {
-    color: #fff;
+    color: var(--ink);
+    border: 1px solid var(--line);
     background:
-      radial-gradient(60% 90% at 88% 0%, rgb(124 92 255 / 0.55), transparent 60%),
-      radial-gradient(50% 80% at 0% 100%, rgb(16 185 160 / 0.35), transparent 60%),
-      linear-gradient(135deg, #0b1030, #1a1f5c 55%, #2b2a8a);
+      radial-gradient(55% 90% at 92% 0%, var(--hero-glow), transparent 62%),
+      radial-gradient(45% 80% at 0% 100%, var(--hero-glow-2), transparent 60%),
+      linear-gradient(135deg, var(--hero-a), var(--hero-b));
   }
   .btn {
     @apply inline-flex items-center justify-center gap-2 rounded-xl px-3.5 py-2 text-sm font-medium transition-colors cursor-pointer whitespace-nowrap;
     min-height: 40px;
   }
   .btn:disabled { opacity: 0.6; cursor: progress; }
-  .btn-primary { @apply text-white shadow-sm hover:brightness-110; background: linear-gradient(135deg, #3b4cf5, #6a4df5); }
+  .btn-primary { @apply text-white shadow-sm hover:brightness-110; background: linear-gradient(135deg, #e0623a, #c2411f); }
   .btn-secondary { @apply border border-line bg-surface text-ink hover:bg-surface-2; }
   .btn-ghost { @apply text-muted hover:bg-surface-2 hover:text-ink; }
   .btn-danger { @apply border border-danger/40 bg-danger-soft text-danger hover:opacity-90; }

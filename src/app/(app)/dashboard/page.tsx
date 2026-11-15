@@ -34,8 +34,8 @@ export default async function Dashboard() {
           <div className="grid items-center gap-8 lg:grid-cols-[1.2fr_1fr]">
             <div>
               <h1 className="text-3xl font-bold sm:text-4xl">Welcome, {first}</h1>
-              <p className="mt-3 max-w-lg text-lg text-white/75">Add the banks and cards you use. Stackwell will show the best card for every purchase and keep track of your offers and credits.</p>
-              <div className="mt-6 flex flex-wrap gap-3"><Link href="/accounts/add" className="btn bg-white px-5 text-[#0b1030] hover:bg-white/90"><Plus className="h-4 w-4" /> Add your first account</Link><Link href="/connections/new?provider=sandbox" className="btn border border-white/25 px-5 text-white hover:bg-white/10">Try with sample data</Link></div>
+              <p className="mt-3 max-w-lg text-lg text-ink/75">Add the banks and cards you use. Stackwell will show the best card for every purchase and keep track of your offers and credits.</p>
+              <div className="mt-6 flex flex-wrap gap-3"><Link href="/accounts/add" className="btn btn-primary px-5"><Plus className="h-4 w-4" /> Add your first account</Link><Link href="/connections/new?provider=sandbox" className="btn btn-secondary px-5">Try with sample data</Link></div>
             </div>
             <CardFan cards={[{ id: "amex-gold", name: "Gold Card", issuer: "Sample" }, { id: "chase-sapphire-preferred", name: "Travel Rewards", issuer: "Sample" }, { id: "capital-one-savor", name: "Cash Rewards", issuer: "Sample" }]} />
           </div>
@@ -79,14 +79,14 @@ export default async function Dashboard() {
       <section className="hero overflow-hidden rounded-3xl p-6 sm:p-8">
         <div className="grid items-center gap-6 lg:grid-cols-[1.25fr_1fr]">
           <div>
-            <p className="text-white/70">Good to see you, {first}</p>
-            <div className="mt-2 text-[13px] font-semibold uppercase tracking-wider text-white/60">{hasRewards ? "Rewards on hand" : "Credits left to use"}</div>
+            <p className="text-ink/70">Good to see you, {first}</p>
+            <div className="mt-2 text-[13px] font-semibold uppercase tracking-wider text-ink/60">{hasRewards ? "Rewards on hand" : "Credits left to use"}</div>
             <div className="num text-5xl font-bold">{hasRewards ? money0(rewardsValue) : money0(creditsLeft)}</div>
-            <p className="mt-1 text-white/65">{hasRewards ? "estimated at your point valuations" : "across your cards this period"} · {active.length} active card{active.length === 1 ? "" : "s"}</p>
+            <p className="mt-1 text-ink/65">{hasRewards ? "estimated at your point valuations" : "across your cards this period"} · {active.length} active card{active.length === 1 ? "" : "s"}</p>
             <form action="/recommend" className="mt-6 flex max-w-md gap-2">
               <label className="sr-only" htmlFor="qm">Where are you shopping?</label>
-              <input id="qm" name="merchant" list="dash-merchants" placeholder="Where are you shopping?" className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-white/20 bg-white/10 px-3.5 text-white placeholder:text-white/55 focus:outline-white" />
-              <button className="btn bg-white px-4 text-[#0b1030] hover:bg-white/90"><Sparkles className="h-4 w-4" /> Best card</button>
+              <input id="qm" name="merchant" list="dash-merchants" placeholder="Where are you shopping?" className="input min-w-0 flex-1" />
+              <button className="btn btn-primary px-4"><Sparkles className="h-4 w-4" /> Best card</button>
             </form>
           </div>
           <Link href="/wallet" aria-label="Open wallet" className="block"><CardFan cards={active.slice(0, 3).map((w) => ({ id: w.uc.catalogCardId, name: w.card.name, issuer: w.card.issuerName, network: w.card.network, last4: w.uc.last4 }))} /></Link>
@@ -110,7 +110,7 @@ export default async function Dashboard() {
       </div>
 
       <Panel title="Your best card by category" sub="On a $100 purchase, with your valuations and activated offers." className="mt-6" actions={<Link href="/recommend" className="link text-sm">Check any store</Link>}>
-        <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <ul className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-4">
           {best.map(({ category, top }) => {
             const w = byId.get(top!.cardId);
             return (

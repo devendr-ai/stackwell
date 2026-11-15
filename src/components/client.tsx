@@ -46,12 +46,12 @@ export function NavLinks({ items, orientation }: { items: NavItem[]; orientation
         const active = pathname === i.href || pathname.startsWith(i.href + "/") || (i.href === "/accounts" && pathname.startsWith("/connections"));
         const Icon = ICONS[i.icon];
         const base = orientation === "side" ? "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-[14.5px] transition-colors" : "flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-sm";
-        const tone = active ? "bg-white/12 font-semibold text-white shadow-[inset_0_0_0_1px_rgb(255_255_255/0.08)]" : "text-nav-ink hover:bg-white/6 hover:text-white";
+        const tone = active ? "bg-accent-soft font-semibold text-accent" : "text-muted hover:bg-surface-2 hover:text-ink";
         return (
           <Link key={i.href} href={i.href} aria-current={active ? "page" : undefined} className={`${base} ${tone}`}>
-            <Icon aria-hidden className={`h-[18px] w-[18px] ${active ? "text-[#9db0ff]" : "opacity-80"}`} strokeWidth={2} />
+            <Icon aria-hidden className={`h-[18px] w-[18px] ${active ? "" : "opacity-80"}`} strokeWidth={2} />
             <span className={orientation === "side" ? "flex-1" : ""}>{i.label}</span>
-            {!!i.badge && <span className="num rounded-full bg-[#ff5d73] px-1.5 text-[11px] font-bold text-white">{i.badge}</span>}
+            {!!i.badge && <span className="num rounded-full bg-accent px-1.5 text-[11px] font-bold text-accent-ink">{i.badge}</span>}
           </Link>
         );
       })}
