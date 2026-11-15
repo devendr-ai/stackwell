@@ -1,6 +1,6 @@
 import { CardArt } from "./card-art";
 
-export interface FanCard { id?: string | null; name: string; issuer: string; network?: string; last4?: string | null }
+export interface FanCard { id?: string | null; name: string; issuer: string; network?: string; last4?: string | null; illustrationOnly?: boolean }
 
 /** Three overlapping cards, used as a decorative hero illustration. */
 export function CardFan({ cards }: { cards: FanCard[] }) {
@@ -19,7 +19,7 @@ export function CardFan({ cards }: { cards: FanCard[] }) {
 }
 
 export const SHOWCASE: FanCard[] = [
-  { id: "amex-gold", name: "Gold Card", issuer: "Sample", network: "" },
-  { id: "chase-sapphire-preferred", name: "Travel Rewards", issuer: "Sample", network: "" },
-  { id: "capital-one-savor", name: "Cash Rewards", issuer: "Sample", network: "" },
+  { id: "amex-gold", name: "Gold Card", issuer: "Sample", network: "", illustrationOnly: true },
+  { id: "chase-sapphire-preferred", name: "Travel Rewards", issuer: "Sample", network: "", illustrationOnly: true },
+  { id: "capital-one-savor", name: "Cash Rewards", issuer: "Sample", network: "", illustrationOnly: true },
 ];

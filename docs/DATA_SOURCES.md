@@ -35,10 +35,21 @@ Reviewed 2026-11-14 at https://github.com/fuermosi777/rewards.
 - Every record is `unverified` with no review date. The UI labels it "Unverified sample · never reviewed" on the wallet, card pages, recommendations, discovery, and comparison, and recommendation explanations repeat the caveat.
 - Rotating categories are deliberately left empty: the engine treats them as unresolved until the user enters the current quarter's categories and confirms activation.
 - Welcome offers are not included, because they change too often for static sample data to be honest.
-- Card and issuer names are used only to identify products. There are no logos, card art, or third-party text. Card tiles in the UI are generated gradients.
+- Card and issuer names are used only to identify products. The catalog data itself contains no logos, card art, or third-party text. Card images shown in the UI are covered in "Card images" below.
 - Point valuations in `src/catalog/programs.ts` are Stackwell's own conservative estimates and are user-adjustable.
 
 **Before any real launch, an editor must verify each card against the issuer's current published terms** and publish it as `verified` with a source URL and review date (Catalog admin → Edit).
+
+## Card images
+
+At the project owner's direction, the app shows issuer-published card images for the 22 catalog cards (`src/catalog/card-images.ts`).
+
+- **Rights**: the images are the copyrighted and trademarked property of their issuers. No license or permission has been obtained. This is a known, accepted legal risk owned by the project owner, and is the first thing to resolve before any commercial launch (issuer permission, or an affiliate network agreement that licenses card art).
+- **How they are used**: referenced by URL on the issuer's own servers and loaded by the visitor's browser at view time, with `referrerPolicy="no-referrer"`. No image file is copied into this repository or served from this app.
+- **Fallback**: if an image fails to load, or for custom cards, the app shows its own illustration instead.
+- **Off switch**: set `CARD_IMAGES=off` to show illustrations only.
+- **Fragility**: URLs were checked on 2026-11-15. Issuers move files without notice; Wells Fargo paths include a release version and will break soonest.
+- **Not imported**: the card images stored in the `fuermosi777/rewards` repository are still never used.
 
 ## Catalog operations
 

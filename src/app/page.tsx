@@ -63,7 +63,7 @@ export default async function Landing() {
           <div className="min-w-0 flex-1"><h3 className="text-lg font-semibold">Honest about your data</h3><p className="mt-1 text-muted">Every number shows where it came from: entered by you, simulated, or synced. You can export or delete everything at any time.</p></div>
           <Link href="/signup" className="btn btn-primary px-5">Get started</Link>
         </div>
-        <p className="mx-auto mt-10 max-w-3xl text-center text-[13px] text-muted">Stackwell is an independent tool. It is not affiliated with, endorsed by, or sponsored by any card issuer or network. Card names are used only to identify products, and card images are our own illustrations, not issuer artwork. Reward values are estimates, not financial advice.</p>
+        <p className="mx-auto mt-10 max-w-3xl text-center text-[13px] text-muted">Stackwell is an independent tool. It is not affiliated with, endorsed by, or sponsored by any card issuer or network. Card names and card images belong to their respective issuers and are shown only to identify products. Reward values are estimates, not financial advice.</p>
       </section>
     </main>
   );

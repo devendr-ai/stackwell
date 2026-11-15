@@ -14,7 +14,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           <p className="mx-auto mt-10 max-w-sm text-center text-2xl font-semibold leading-snug">The right card for every purchase.</p>
           <p className="mx-auto mt-2 max-w-sm text-center text-ink/70">Offers, credits, and bonuses, tracked in one place.</p>
         </div>
-        <p className="text-[12.5px] text-ink/55">Card images are Stackwell illustrations, not issuer artwork.</p>
+        <p className="text-[12.5px] text-ink/55">Sample cards shown are illustrations.</p>
       </aside>
       <main id="main" className="mx-auto flex w-full max-w-md flex-col justify-center px-5 py-10">
         <Link href="/" className="mb-8 lg:hidden"><Brand /></Link>

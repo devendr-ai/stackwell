@@ -1,8 +1,11 @@
 import { Nfc } from "lucide-react";
+import { cardImageUrl } from "@/catalog/card-images";
+import { CardPhoto } from "./card-photo";
 
 /**
- * Original card illustrations. These are Stackwell's own designs: a color theme per card, a generic chip,
- * and plain text. They are deliberately not reproductions of any issuer's card art and use no logos.
+ * Card visuals. When an issuer-published image is configured for a catalog card (see catalog/card-images.ts)
+ * it is shown, loaded from the issuer's servers. Otherwise, and whenever that image fails to load, the card
+ * falls back to Stackwell's own illustration: a color theme, a generic chip, and plain text, with no logos.
  */
 type Theme = { from: string; to: string; ink?: "light" | "dark"; glow?: string };
 
@@ -39,7 +42,17 @@ function fallback(seed: string): Theme {
 
 const SIZES = { sm: "w-[68px] rounded-[7px]", md: "w-[150px] rounded-xl", lg: "w-[264px] rounded-2xl", fluid: "w-full rounded-2xl" } as const;
 
-export function CardArt({ id, name, issuer, network, last4, size = "md", className = "" }: { id?: string | null; name: string; issuer: string; network?: string; last4?: string | null; size?: keyof typeof SIZES; className?: string }) {
+type ArtProps = { id?: string | null; name: string; issuer: string; network?: string; last4?: string | null; size?: keyof typeof SIZES; className?: string; illustrationOnly?: boolean };
+
+export function CardArt(props: ArtProps) {
+  const src = props.illustrationOnly ? null : cardImageUrl(props.id);
+  const illustration = <Illustration {...props} />;
+  if (!src) return illustration;
+  const { size = "md", className = "" } = props;
+  return <CardPhoto src={src} alt={`${props.issuer} ${props.name} card`} className={`${SIZES[size].split(" ")[0]} ${className.replace(/ring-\S+/g, "")}`} fallback={illustration} />;
+}
+
+function Illustration({ id, name, issuer, network, last4, size = "md", className = "" }: ArtProps) {
   const t = (id && THEMES[id]) || fallback(name + issuer);
   const dark = t.ink === "dark";
   const ink = dark ? "#1b1d24" : "#ffffff";

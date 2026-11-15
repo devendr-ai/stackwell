@@ -2,7 +2,7 @@
 
 A credit card rewards platform: manage the cards in your wallet, see the best card for any purchase with the math shown, track card-linked offers, statement credits, and welcome bonuses, and understand what your wallet is worth.
 
-Stackwell is an independent project. It is not affiliated with, endorsed by, or sponsored by any card issuer, card network, or other rewards app. Card names identify products only. Reward values are estimates, not financial advice.
+Stackwell is an independent project. It is not affiliated with, endorsed by, or sponsored by any card issuer, card network, or other rewards app. Card names and card images belong to their issuers and identify products only; card images are loaded from issuer websites without a license (see [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md)). Reward values are estimates, not financial advice.
 
 ## Quick start
 

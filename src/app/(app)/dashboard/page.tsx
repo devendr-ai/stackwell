@@ -37,7 +37,7 @@ export default async function Dashboard() {
               <p className="mt-3 max-w-lg text-lg text-ink/75">Add the banks and cards you use. Stackwell will show the best card for every purchase and keep track of your offers and credits.</p>
               <div className="mt-6 flex flex-wrap gap-3"><Link href="/accounts/add" className="btn btn-primary px-5"><Plus className="h-4 w-4" /> Add your first account</Link><Link href="/connections/new?provider=sandbox" className="btn btn-secondary px-5">Try with sample data</Link></div>
             </div>
-            <CardFan cards={[{ id: "amex-gold", name: "Gold Card", issuer: "Sample" }, { id: "chase-sapphire-preferred", name: "Travel Rewards", issuer: "Sample" }, { id: "capital-one-savor", name: "Cash Rewards", issuer: "Sample" }]} />
+            <CardFan cards={[{ id: "amex-gold", name: "Gold Card", issuer: "Sample", illustrationOnly: true }, { id: "chase-sapphire-preferred", name: "Travel Rewards", issuer: "Sample", illustrationOnly: true }, { id: "capital-one-savor", name: "Cash Rewards", issuer: "Sample", illustrationOnly: true }]} />
           </div>
         </section>
         <ol className="mt-6 grid gap-4 md:grid-cols-3">
