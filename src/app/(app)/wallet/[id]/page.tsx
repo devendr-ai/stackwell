@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { Submit } from "@/components/client";
 import { Back, Badge, CardTile, Field, Notice, PageHeader, Panel, SourceBadge, VerifyBadge } from "@/components/ui";
 import { cardRevisions, searchCatalog } from "@/catalog/service";
-import { nextAnniversary } from "@/domain/benefits";
+import { nextRenewal } from "@/domain/benefits";
 import { CATEGORIES, categoryLabel } from "@/domain/categories";
 import { daysBetween, quarterOf, today } from "@/domain/dates";
 import { resolveRule } from "@/domain/engine";
@@ -40,7 +40,8 @@ export default async function CardPage({ params }: { params: Promise<{ id: strin
     </form>
   );
   const [txns, revisions, catalog] = await Promise.all([listTransactions(user.id, { userCardId: uc.id, limit: 15 }), item.isCustom ? [] : cardRevisions(card.id), needsType ? searchCatalog("", 500) : []]);
-  const anniversary = nextAnniversary(uc.openedOn, on);
+  const renewal = nextRenewal(uc.feeRenewsOn, uc.openedOn, on);
+  const renewalSource = uc.feeRenewsOn ? (uc.feeRenewsSource === "bank" ? "from your bank's last annual fee charge" : "entered by you") : uc.openedOn ? "from the open date" : null;
   const benefits = cardBenefits(item);
   const manual = uc.dataSource === "manual";
   const liveOffers = card.welcomeOffers.filter((w) => !w.expiresOn || w.expiresOn >= on);
@@ -196,7 +197,7 @@ export default async function CardPage({ params }: { params: Promise<{ id: strin
             <dl className="space-y-2 text-sm">
               <div className="flex justify-between gap-3"><dt className="text-muted">Opened</dt><dd>{dateShort(uc.openedOn)}</dd></div>
               <div className="flex justify-between gap-3"><dt className="text-muted">Annual fee</dt><dd>{card.annualFeeCents == null ? "Not confirmed" : card.annualFeeCents ? `${money0(card.annualFeeCents)}${card.feeWaivedFirstYear ? " (waived year one)" : ""}` : "None"}</dd></div>
-              <div className="flex justify-between gap-3"><dt className="text-muted">Next anniversary</dt><dd>{anniversary ? `${dateShort(anniversary)} (${inDays(daysBetween(on, anniversary))})` : "Add open date"}</dd></div>
+              <div className="flex justify-between gap-3"><dt className="text-muted">Annual fee renews</dt><dd className="text-right">{renewal ? <>{dateShort(renewal)} ({inDays(daysBetween(on, renewal))})<span className="block text-[12px] text-muted">{renewalSource}</span></> : <span className="text-muted">Unknown. Set it in Card details below.</span>}</dd></div>
               <div className="flex justify-between gap-3"><dt className="text-muted">Payment due</dt><dd>{uc.dueDate ? dateShort(uc.dueDate) : "—"}</dd></div>
               <div className="flex justify-between gap-3"><dt className="text-muted">Foreign transaction fee</dt><dd>{card.foreignTxFee == null ? "Not on file" : card.foreignTxFee ? "Yes" : "None"}</dd></div>
             </dl>
@@ -214,6 +215,7 @@ export default async function CardPage({ params }: { params: Promise<{ id: strin
               <Field label="Nickname"><input name="nickname" className="input" defaultValue={uc.nickname ?? ""} maxLength={60} /></Field>
               <Field label="Last 4 digits" hint="Optional. Never the full number."><input name="last4" className="input" defaultValue={uc.last4 ?? ""} inputMode="numeric" pattern="\d{4}" maxLength={4} autoComplete="off" /></Field>
               <Field label="Date opened"><input type="date" name="openedOn" className="input" defaultValue={uc.openedOn ?? ""} /></Field>
+              <Field label="Annual fee renews on" hint={uc.feeRenewsSource === "bank" ? "Found from your bank's annual fee charge. Change it if it looks wrong." : "Any past or upcoming renewal date. Repeats every year."}><input type="date" name="feeRenewsOn" className="input" defaultValue={uc.feeRenewsOn ?? ""} /></Field>
               <Field label="Date closed"><input type="date" name="closedOn" className="input" defaultValue={uc.closedOn ?? ""} /></Field>
               <Submit className="btn btn-secondary">Save details</Submit>
             </form>

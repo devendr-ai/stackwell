@@ -2,7 +2,7 @@ import "server-only";
 import { and, desc, eq, gte, inArray, lte } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import type { ExtraBenefit } from "@/db/schema";
-import { benefitStatus, nextAnniversary, type BenefitStatus } from "@/domain/benefits";
+import { benefitStatus, nextRenewal, type BenefitStatus } from "@/domain/benefits";
 import { daysBetween, today } from "@/domain/dates";
 import type { Benefit } from "@/domain/types";
 import { audit } from "@/lib/audit";
@@ -146,7 +146,7 @@ export async function deleteTracker(userId: string, id: string) {
 /** Upcoming annual-fee dates for cards with a known open date. */
 export async function renewals(userId: string, on = today()) {
   const wallet = await getWallet(userId);
-  return wallet.filter((w) => w.uc.isActive).map((w) => ({ item: w, date: nextAnniversary(w.uc.openedOn, on) }))
+  return wallet.filter((w) => w.uc.isActive).map((w) => ({ item: w, date: nextRenewal(w.uc.feeRenewsOn, w.uc.openedOn, on), source: w.uc.feeRenewsOn ? (w.uc.feeRenewsSource ?? "manual") : w.uc.openedOn ? "open date" : null }))
     .map((r) => ({ ...r, daysLeft: r.date ? daysBetween(on, r.date) : null }))
     .sort((a, b) => (a.date ?? "9999").localeCompare(b.date ?? "9999"));
 }

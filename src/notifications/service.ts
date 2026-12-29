@@ -57,7 +57,7 @@ export async function scanReminders(userId: string, on = today()): Promise<numbe
     }
     for (const r of await renewals(userId, on)) {
       if (!r.date || r.daysLeft == null || r.daysLeft > 30 || !r.item.card.annualFeeCents) continue;
-      await add({ category: "benefits", title: `${r.item.displayName} annual fee ${inDays(r.daysLeft)}`, body: `${$(r.item.card.annualFeeCents!)} annual fee is expected around ${r.date}, based on the open date you entered. A good time to review whether the card still earns its keep.`, link: `/wallet/${r.item.uc.id}`, dedupeKey: `renewal:${r.item.uc.id}:${r.date}` });
+      await add({ category: "benefits", title: `${r.item.displayName} annual fee ${inDays(r.daysLeft)}`, body: `${$(r.item.card.annualFeeCents!)} annual fee is expected around ${r.date}, based on ${r.source === "bank" ? "last year's annual fee charge" : r.source === "manual" ? "the renewal date you entered" : "the open date you entered"}. A good time to review whether the card still earns its keep.`, link: `/wallet/${r.item.uc.id}`, dedupeKey: `renewal:${r.item.uc.id}:${r.date}` });
     }
   }
   if (prefs.categories.bonuses) {

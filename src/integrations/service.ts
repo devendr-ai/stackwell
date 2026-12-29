@@ -262,6 +262,14 @@ export async function syncConnection(connectionId: string, trigger: "manual" | "
         }
         if (page.removed.length && ids.length) await tx.delete(s.transactions).where(and(inArray(s.transactions.userCardId, ids), inArray(s.transactions.externalId, page.removed)));
         stats.transactionsRemoved = page.removed.length;
+        // An annual fee charge marks the renewal date. A date the user typed in wins over the bank's.
+        for (const f of page.annualFees) {
+          const card = byExternal.get(f.accountExternalId);
+          if (!card || card.feeRenewsSource === "manual" || (card.feeRenewsOn && card.feeRenewsOn >= f.date)) continue;
+          await tx.update(s.userCards).set({ feeRenewsOn: f.date, feeRenewsSource: "bank" }).where(eq(s.userCards.id, card.id));
+          card.feeRenewsOn = f.date;
+          stats.renewalDatesFound = (stats.renewalDatesFound ?? 0) + 1;
+        }
       }
       for (const o of offers) {
         const card = byExternal.get(o.accountExternalId);

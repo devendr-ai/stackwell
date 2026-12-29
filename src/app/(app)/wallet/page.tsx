@@ -2,8 +2,9 @@ import Link from "next/link";
 import { BadgeDollarSign, Gauge, Plus, Receipt, Wallet } from "lucide-react";
 import { CardArt } from "@/components/card-art";
 import { Badge, Empty, Notice, PageHeader, SourceBadge, Stat } from "@/components/ui";
+import { nextRenewal } from "@/domain/benefits";
 import { daysBetween, today } from "@/domain/dates";
-import { ago, inDays, money, money0, num, feeLabel } from "@/lib/format";
+import { ago, inDays, money, money0, num, feeLabel, dateShort } from "@/lib/format";
 import { requireUser } from "@/lib/session";
 import { getWallet } from "@/services/wallet";
 
@@ -46,7 +47,7 @@ export default async function WalletPage() {
                 {!uc.isActive && <Badge>Inactive</Badge>}
                 <SourceBadge source={uc.dataSource} />
               </div>
-              <div className="text-[13px] text-muted">{w.program.name} · {feeLabel(w.card.annualFeeCents)}</div>
+              <div className="text-[13px] text-muted">{w.program.name} · {feeLabel(w.card.annualFeeCents)}{(() => { const r = (w.card.annualFeeCents ?? 1) > 0 ? nextRenewal(uc.feeRenewsOn, uc.openedOn, on) : null; return r ? ` · renews ${dateShort(r)}` : ""; })()}</div>
               <dl className="mt-4 grid grid-cols-3 gap-3 border-t border-line pt-4 text-sm">
                 <div><dt className="text-[11.5px] uppercase tracking-wide text-muted">Balance</dt><dd className="num font-semibold">{money(uc.balanceCents)}</dd></div>
                 <div><dt className="text-[11.5px] uppercase tracking-wide text-muted">Due</dt><dd className="font-semibold">{uc.dueDate ? inDays(daysBetween(on, uc.dueDate)) : "—"}</dd></div>

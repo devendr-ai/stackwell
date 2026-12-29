@@ -57,7 +57,7 @@ export async function addCustomCardAction(f: FormData) {
 export async function updateCardAction(f: FormData) {
   const id = str(f, "id");
   await act(f, `/wallet/${id}`, async (u) => {
-    await updateCardDetails(u.id, id, { nickname: text(f.get("nickname"), 60), last4: text(f.get("last4"), 20), openedOn: isoDate(f.get("openedOn"), "Open date"), closedOn: isoDate(f.get("closedOn"), "Closed date") });
+    await updateCardDetails(u.id, id, { nickname: text(f.get("nickname"), 60), last4: text(f.get("last4"), 20), openedOn: isoDate(f.get("openedOn"), "Open date"), closedOn: isoDate(f.get("closedOn"), "Closed date"), feeRenewsOn: isoDate(f.get("feeRenewsOn"), "Renewal date") });
     return "Card details saved.";
   });
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { benefitStatus, currentPeriod, nextAnniversary } from "@/domain/benefits";
+import { benefitStatus, currentPeriod, nextAnniversary, nextRenewal } from "@/domain/benefits";
 import { containsCardNumber, normalizeLast4 } from "@/domain/guards";
 import type { Benefit } from "@/domain/types";
 
@@ -37,6 +37,12 @@ describe("benefit periods", () => {
     expect(nextAnniversary("2024-03-20", "2026-11-14")).toBe("2027-03-20");
     expect(nextAnniversary("2024-11-14", "2026-11-14")).toBe("2027-11-14");
     expect(nextAnniversary(null, "2026-11-14")).toBeNull();
+    // A known fee or renewal date (from the bank or the user) wins over the open date and repeats yearly.
+    expect(nextRenewal("2025-03-05", "2020-01-01", "2026-11-14")).toBe("2027-03-05");
+    expect(nextRenewal("2027-02-01", null, "2026-11-14")).toBe("2027-02-01");
+    expect(nextRenewal("2025-11-14", null, "2026-11-14")).toBe("2026-11-14");
+    expect(nextRenewal(null, "2024-03-20", "2026-11-14")).toBe("2027-03-20");
+    expect(nextRenewal(null, null, "2026-11-14")).toBeNull();
   });
 });
 

@@ -80,6 +80,23 @@ export function benefitStatus(b: Benefit, ctx: BenefitContext): BenefitStatus {
   return { available: monetary ? remaining! > 0 : true, blocker: monetary && remaining === 0 ? "Fully used this period." : null, period: pr.period, amountCents: b.amountCents ?? null, usedCents: used, remainingCents: remaining, daysLeft, trackable: monetary };
 }
 
+/** Next yearly renewal on or after `on`, repeating from a known renewal or fee date. */
+export function nextYearly(from: string, on: string): string {
+  let d = from;
+  while (d < on) d = addMonths(d, 12);
+  while (addMonths(d, -12) >= on) d = addMonths(d, -12);
+  return d;
+}
+
+/**
+ * Next annual-fee renewal: from a known renewal/fee date when there is one (bank-detected or entered),
+ * else from the card's open date. Null when neither is known.
+ */
+export function nextRenewal(feeRenewsOn: string | null | undefined, openedOn: string | null | undefined, on: string): string | null {
+  if (feeRenewsOn) return nextYearly(feeRenewsOn, on);
+  return nextAnniversary(openedOn, on);
+}
+
 /** Next annual-fee date after `on`, from the open date. Null when the open date is unknown. */
 export function nextAnniversary(openedOn: string | null | undefined, on: string): string | null {
   if (!openedOn) return null;

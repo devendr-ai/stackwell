@@ -91,6 +91,12 @@ interface PlaidTxn {
   personal_finance_category?: { primary: string; detailed: string } | null;
 }
 
+/** The card's own annual fee posting (not foreign transaction, late, or interest charges). */
+export function isAnnualFee(t: Pick<PlaidTxn, "name" | "merchant_name" | "amount" | "pending">): boolean {
+  const text = `${t.name ?? ""} ${t.merchant_name ?? ""}`;
+  return !t.pending && t.amount > 0 && /annual\s+(membership\s+|card\s+)?fee|membership\s+fee/i.test(text) && !/foreign|late|interest|return|refund|reversal|credit/i.test(text);
+}
+
 export function mapTransaction(t: PlaidTxn): ProviderTransaction | null {
   if (t.pending || SKIP_PRIMARY.has(t.personal_finance_category?.primary ?? "")) return null;
   const merchant = (t.merchant_name || t.name || "Unknown merchant").slice(0, 80);
@@ -126,7 +132,7 @@ const NO_LIABILITIES = new Set(["PRODUCTS_NOT_SUPPORTED", "NO_LIABILITY_ACCOUNTS
 
 /* ------------------------------- provider ------------------------------- */
 
-export interface TransactionPage { added: ProviderTransaction[]; modified: ProviderTransaction[]; removed: string[]; cursor: string }
+export interface TransactionPage { added: ProviderTransaction[]; modified: ProviderTransaction[]; removed: string[]; cursor: string; annualFees: { accountExternalId: string; date: string }[] }
 
 export const plaidProvider: FinancialDataProvider & {
   linkToken(clientUserId: string, scopes: Scope[], updateAccessToken?: string): Promise<string>;
@@ -156,7 +162,8 @@ export const plaidProvider: FinancialDataProvider & {
     const body = {
       ...base, products: products.length ? products : ["liabilities"],
       account_filters: { credit: { account_subtypes: ["credit card"] } },
-      ...(scopes.includes("transactions") ? { transactions: { days_requested: 120 } } : {}),
+      // Enough history to include last year's annual fee charge, which sets each card's renewal date.
+      ...(scopes.includes("transactions") ? { transactions: { days_requested: 400 } } : {}),
     };
     return (await plaidPost<{ link_token: string }>("/link/token/create", body)).link_token;
   },
@@ -196,13 +203,14 @@ export const plaidProvider: FinancialDataProvider & {
   /** Pages through /transactions/sync from `cursor`. Restarts once from the same cursor if Plaid's data changes mid-pagination. */
   async syncTransactions(token, cursor) {
     for (let attempt = 0; ; attempt++) {
-      const page: TransactionPage = { added: [], modified: [], removed: [], cursor: cursor ?? "" };
+      const page: TransactionPage = { added: [], modified: [], removed: [], cursor: cursor ?? "", annualFees: [] };
       let next = cursor;
       try {
         for (let i = 0; i < 50; i++) {
           const r = await plaidPost<{ added: PlaidTxn[]; modified: PlaidTxn[]; removed: { transaction_id: string }[]; next_cursor: string; has_more: boolean }>(
             "/transactions/sync", { access_token: token, count: 500, ...(next ? { cursor: next } : {}) });
           page.added.push(...r.added.map(mapTransaction).filter((t): t is ProviderTransaction => !!t));
+          page.annualFees.push(...r.added.filter(isAnnualFee).map((t) => ({ accountExternalId: t.account_id, date: t.date })));
           page.modified.push(...r.modified.map(mapTransaction).filter((t): t is ProviderTransaction => !!t));
           page.removed.push(...r.removed.map((x) => x.transaction_id), ...r.modified.filter((t) => !mapTransaction(t)).map((t) => t.transaction_id));
           next = r.next_cursor;

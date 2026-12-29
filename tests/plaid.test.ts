@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mapSnapshots, mapTransaction, plaidAllowedFor, plaidCategory } from "@/integrations/plaid";
+import { isAnnualFee, mapSnapshots, mapTransaction, plaidAllowedFor, plaidCategory } from "@/integrations/plaid";
 
 describe("Plaid mapping", () => {
   const txn = (o: Record<string, unknown>) => ({ transaction_id: "t1", account_id: "a1", amount: 12.34, date: "2026-12-01", pending: false, name: "SQ *COFFEE", merchant_name: null, personal_finance_category: { primary: "FOOD_AND_DRINK", detailed: "FOOD_AND_DRINK_COFFEE" }, ...o });
@@ -31,6 +31,17 @@ describe("Plaid mapping", () => {
     ];
     const snaps = mapSnapshots(accounts, [{ account_id: "c1", last_statement_balance: 300, minimum_payment_amount: 35, next_payment_due_date: "2027-01-10" }]);
     expect(snaps).toEqual([{ externalId: "c1", creditLimitCents: 200000, balanceCents: 41050, statementBalanceCents: 30000, minimumPaymentCents: 3500, dueDate: "2027-01-10", autopay: "unknown", rewardBalance: null }]);
+  });
+
+  it("recognizes the card's annual fee charge and nothing else", () => {
+    const t = (name: string, amount = 95, pending = false) => ({ name, merchant_name: null, amount, pending });
+    expect(isAnnualFee(t("ANNUAL MEMBERSHIP FEE"))).toBe(true);
+    expect(isAnnualFee(t("Annual Fee"))).toBe(true);
+    expect(isAnnualFee(t("ANNUAL FEE", 95, true))).toBe(false);
+    expect(isAnnualFee(t("ANNUAL FEE REFUND", -95))).toBe(false);
+    expect(isAnnualFee(t("FOREIGN TRANSACTION FEE", 3))).toBe(false);
+    expect(isAnnualFee(t("LATE FEE", 40))).toBe(false);
+    expect(isAnnualFee(t("Costco Annual Membership", 65))).toBe(false);
   });
 
   it("allows only listed emails", () => {

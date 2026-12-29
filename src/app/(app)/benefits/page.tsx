@@ -137,10 +137,10 @@ export default async function BenefitsPage({ searchParams }: { searchParams: Pro
         </Panel>
 
         <div className="grid gap-6 lg:grid-cols-2">
-          <Panel title="Annual fee dates" sub="Estimated from each card's open date.">
+          <Panel title="Annual fee renewals" sub="From your bank's annual fee charges, the dates you entered, or each card's open date.">
             {upcomingFees.length === 0 ? <p className="text-sm text-muted">No cards with an annual fee.</p> : (
               <ul className="divide-y divide-line text-sm">
-                {upcomingFees.map((f) => <li key={f.item.uc.id} className="flex items-center justify-between gap-3 py-2"><span className="min-w-0 truncate">{f.item.displayName}</span><span className="text-right">{f.date ? <>{dateShort(f.date)} <span className="text-muted">({inDays(f.daysLeft)})</span></> : <Link className="link" href={`/wallet/${f.item.uc.id}`}>Add open date</Link>} · <span className="num font-medium">{money0(f.item.card.annualFeeCents)}</span></span></li>)}
+                {upcomingFees.map((f) => <li key={f.item.uc.id} className="flex items-center justify-between gap-3 py-2"><span className="min-w-0 truncate">{f.item.displayName}</span><span className="text-right">{f.date ? <>{dateShort(f.date)} <span className="text-muted">({inDays(f.daysLeft)})</span></> : <Link className="link" href={`/wallet/${f.item.uc.id}`}>Add renewal date</Link>} · <span className="num font-medium">{money0(f.item.card.annualFeeCents)}</span></span></li>)}
               </ul>
             )}
           </Panel>

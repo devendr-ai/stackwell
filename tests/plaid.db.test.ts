@@ -212,6 +212,20 @@ describe("Plaid integration", () => {
     expect((await getWallet(u.id)).find((w) => w.uc.id === mine.id)!.isCustom).toBe(true);
   });
 
+  it("sets the renewal date from an annual fee charge, without overriding one the user entered", async () => {
+    const u = await signUp({ email: "owner7@plaid.test", name: "O7", password: "correct horse battery" });
+    process.env.PLAID_ALLOWED_EMAILS = "owner7@plaid.test";
+    syncPages[""] = { added: [tx("f1", "acc-csp", 95, "ANNUAL MEMBERSHIP FEE", "BANK_FEES_OTHER_BANK_FEES", { personal_finance_category: { primary: "BANK_FEES", detailed: "BANK_FEES_OTHER_BANK_FEES" } }), tx("f2", "acc-amex", 325, "ANNUAL FEE", "BANK_FEES_OTHER_BANK_FEES", { personal_finance_category: { primary: "BANK_FEES", detailed: "BANK_FEES_OTHER_BANK_FEES" } })], modified: [], removed: [], next_cursor: "c2", has_more: false };
+    const manual = await addCatalogCard(u.id, "amex-gold", { last4: "1005" });
+    await updateCardDetails(u.id, manual.id, { feeRenewsOn: "2027-06-01" });
+    await completePlaidLink(u, "public-7", ["accounts", "balances", "transactions"]);
+    const w = await getWallet(u.id);
+    expect(w.find((x) => x.uc.externalAccountId === "acc-csp")!.uc).toMatchObject({ feeRenewsOn: "2026-12-20", feeRenewsSource: "bank" });
+    expect(w.find((x) => x.uc.id === manual.id)!.uc).toMatchObject({ feeRenewsOn: "2027-06-01", feeRenewsSource: "manual" });
+    const db = await getDb();
+    expect((await db.select().from(s.transactions).where(eq(s.transactions.userId, u.id))).some((t) => t.externalId === "f1")).toBe(false); // fees are not purchases
+  });
+
   it("revokes at Plaid and destroys the token", async () => {
     const u = await signUp({ email: "owner4@plaid.test", name: "O4", password: "correct horse battery" });
     process.env.PLAID_ALLOWED_EMAILS = "owner4@plaid.test";

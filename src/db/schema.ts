@@ -213,6 +213,10 @@ export const userCards = pgTable("user_cards", {
   isActive: boolean("is_active").notNull().default(true),
   openedOn: date("opened_on"),
   closedOn: date("closed_on"),
+  /** A date the annual fee was charged or renews; the next renewal repeats yearly from it. */
+  feeRenewsOn: date("fee_renews_on"),
+  /** "bank" when detected from a synced annual fee charge, "manual" when the user entered it. */
+  feeRenewsSource: text("fee_renews_source").$type<"bank" | "manual">(),
   // rule id -> user-selected categories (choice / top-category / rotating entered by user)
   selections: jsonb("selections").$type<Record<string, string[]>>().notNull().default({}),
   // rule id -> cycle the user confirmed activation for, e.g. "2026-Q4"

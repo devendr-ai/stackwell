@@ -144,7 +144,7 @@ export async function mergeLinkedCard(userId: string, linkedId: string, manualId
   await audit({ userId, actor: "user", action: "wallet.cards_merged", entity: "user_card", entityId: manualId, meta: { mergedFrom: linkedId } });
 }
 
-export async function updateCardDetails(userId: string, id: string, d: CardDetailsInput & { isActive?: boolean; closedOn?: string | null }) {
+export async function updateCardDetails(userId: string, id: string, d: CardDetailsInput & { isActive?: boolean; closedOn?: string | null; feeRenewsOn?: string | null }) {
   await ownedCard(userId, id);
   assertNoCardNumber({ Nickname: d.nickname });
   const db = await getDb();
@@ -153,6 +153,7 @@ export async function updateCardDetails(userId: string, id: string, d: CardDetai
     last4: d.last4 === undefined ? undefined : normalizeLast4(d.last4),
     openedOn: d.openedOn === undefined ? undefined : d.openedOn || null,
     closedOn: d.closedOn === undefined ? undefined : d.closedOn || null,
+    ...(d.feeRenewsOn === undefined ? {} : { feeRenewsOn: d.feeRenewsOn || null, feeRenewsSource: d.feeRenewsOn ? ("manual" as const) : null }),
     isActive: d.isActive,
   }).where(and(eq(s.userCards.id, id), eq(s.userCards.userId, userId)));
   await audit({ userId, actor: "user", action: "wallet.card_updated", entity: "user_card", entityId: id, meta: d.isActive === undefined ? {} : { isActive: d.isActive } });
