@@ -15,7 +15,7 @@ import { dateShort, inDays, money, money0, pct } from "@/lib/format";
 import { requireUser } from "@/lib/session";
 import { benefitsOverview, listTrackers } from "@/services/benefits";
 import { rewardInsights, MIN_PURCHASES } from "@/services/insights";
-import { describeOfferReward, listOffers } from "@/services/offers";
+import { describeOfferReward, rankedOffers } from "@/services/offers";
 import { engineInputs, listTransactions } from "@/services/wallet";
 
 export const metadata = { title: "Overview" };
@@ -26,7 +26,7 @@ export default async function Dashboard() {
   const on = today();
   const first = user.name.split(" ")[0];
   const [{ wallet, cards, offers: engineOffers, preference }, offers, benefits, trackers, connections, txns, insights] = await Promise.all([
-    engineInputs(user.id, on), listOffers(user.id, { state: "open" }), benefitsOverview(user.id, on), listTrackers(user.id, on), listConnections(user.id), listTransactions(user.id, { from: addDays(on, -29), to: on }), rewardInsights(user.id, on),
+    engineInputs(user.id, on), rankedOffers(user.id, { state: "open" }, on), benefitsOverview(user.id, on), listTrackers(user.id, on), listConnections(user.id), listTransactions(user.id, { from: addDays(on, -29), to: on }), rewardInsights(user.id, on),
   ]);
 
   if (wallet.length === 0) {
@@ -61,7 +61,8 @@ export default async function Dashboard() {
   const due = active.filter((w) => w.uc.dueDate && w.uc.dueDate >= on).sort((a, b) => a.uc.dueDate!.localeCompare(b.uc.dueDate!));
   const credits = benefits.filter((b) => !b.hidden && b.status.available && b.status.trackable && (b.status.remainingCents ?? 0) > 0).sort((a, b) => (a.status.daysLeft ?? 999) - (b.status.daysLeft ?? 999));
   const creditsLeft = credits.reduce((s, b) => s + (b.status.remainingCents ?? 0), 0);
-  const expiring = offers.filter((o) => o.expiresOn).slice(0, 4);
+  // Offers worth a look: stores you shop at or well-known brands, best first. The long tail stays on the Offers page.
+  const expiring = offers.filter((o) => o.relevance.tier !== "other").slice(0, 4);
   const openTrackers = trackers.filter((t) => t.state === "in_progress" || t.state === "at_risk");
   const unhealthy = connections.filter((c) => c.health === "error" || c.health === "reauth_required" || c.health === "stale");
   const hasSim = wallet.some((w) => w.uc.dataSource === "sandbox");
@@ -191,10 +192,10 @@ export default async function Dashboard() {
             </Panel>
           </div>
 
-          <Panel title={<span className="flex items-center gap-2"><Tag className="h-4 w-4 text-accent" /> Offers ending soon</span>} actions={<Link href="/offers" className="link text-sm">All offers</Link>}>
-            {expiring.length === 0 ? <p className="text-sm text-muted">No open offers with an end date. <Link className="link" href="/offers?add=1">Add an offer</Link></p> : (
+          <Panel title={<span className="flex items-center gap-2"><Tag className="h-4 w-4 text-accent" /> Offers for you</span>} actions={<Link href="/offers" className="link text-sm">All offers</Link>}>
+            {expiring.length === 0 ? <p className="text-sm text-muted">No open offers at stores you shop at or at popular brands. <Link className="link" href="/offers?add=1">Add an offer</Link></p> : (
               <ul className="grid gap-3 sm:grid-cols-2">{expiring.map((o) => (
-                <li key={o.id} className="flex items-center gap-3 rounded-2xl border border-line p-3"><MerchantAvatar name={o.merchant} /><div className="min-w-0 flex-1"><div className="truncate font-semibold">{o.merchant}</div><div className="truncate text-[13px] text-good">{describeOfferReward(o)}</div><div className="text-[12.5px] text-muted">ends {inDays(daysBetween(on, o.expiresOn!))}</div></div><Badge tone={o.state === "activated" ? "good" : "warn"}>{o.state === "activated" ? "On" : "Activate"}</Badge></li>))}
+                <li key={o.id} className="flex items-center gap-3 rounded-2xl border border-line p-3"><MerchantAvatar name={o.merchant} /><div className="min-w-0 flex-1"><div className="truncate font-semibold">{o.merchant}</div><div className="truncate text-[13px] text-good">{describeOfferReward(o)}</div><div className="truncate text-[12.5px] text-muted">{o.relevance.reason}{o.expiresOn ? ` · ends ${inDays(daysBetween(on, o.expiresOn))}` : ""}</div></div><Badge tone={o.state === "activated" ? "good" : "warn"}>{o.state === "activated" ? "Added" : "Not added"}</Badge></li>))}
               </ul>
             )}
           </Panel>

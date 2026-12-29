@@ -1,12 +1,13 @@
 import "server-only";
 import { and, eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
-import { today } from "@/domain/dates";
+import { addDays, today } from "@/domain/dates";
+import { rankOffers, spendIndex } from "@/domain/offer-rank";
 import { assertNoCardNumber } from "@/domain/guards";
 import { findMerchant } from "@/domain/merchants";
 import { audit } from "@/lib/audit";
 import { NotFoundError, UserError } from "@/lib/errors";
-import { getWallet, ownedCard } from "./wallet";
+import { getWallet, listTransactions, ownedCard } from "./wallet";
 
 const s = schema;
 export type OfferRow = typeof s.offers.$inferSelect;
@@ -87,6 +88,12 @@ export async function listOffers(userId: string, f: OfferFilters = {}) {
     .filter((o) => !f.source || o.source === f.source)
     .filter((o) => !f.state || f.state === "all" ? true : f.state === "open" ? o.state === "available" || o.state === "activated" : o.state === f.state)
     .sort((a, b) => rank[a.state] - rank[b.state] || Number(b.favorite) - Number(a.favorite) || (a.expiresOn ?? "9999").localeCompare(b.expiresOn ?? "9999"));
+}
+
+/** Offers ordered by relevance to this person: stores from their purchases, then well-known brands, then the rest. */
+export async function rankedOffers(userId: string, f: OfferFilters = {}, on = today()) {
+  const [offers, txns] = await Promise.all([listOffers(userId, f), listTransactions(userId, { from: addDays(on, -364), to: on })]);
+  return rankOffers(offers, spendIndex(txns), on);
 }
 
 export function describeOfferReward(o: Pick<OfferRow, "rewardKind" | "rewardValue" | "maxRewardCents" | "minSpendCents">): string {

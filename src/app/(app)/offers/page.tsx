@@ -9,7 +9,7 @@ import { ISSUERS, issuerIdOf } from "@/domain/offer-text";
 import { ago, dateShort, inDays, money0 } from "@/lib/format";
 import { offerSyncStatus } from "@/services/browser-offers";
 import { requireUser } from "@/lib/session";
-import { describeOfferReward, listOffers, type OfferState } from "@/services/offers";
+import { describeOfferReward, listOffers, rankedOffers, type OfferState } from "@/services/offers";
 import { getWallet } from "@/services/wallet";
 import { createOfferAction, deleteOfferAction, offerFlagAction, offerStatusAction } from "../actions";
 
@@ -23,7 +23,7 @@ export default async function OffersPage({ searchParams }: { searchParams: Promi
   const user = await requireUser();
   const sp = await searchParams;
   const state = (STATES.find(([k]) => k === sp.state)?.[0] ?? "open") as OfferState | "all" | "open";
-  const [offers, all, wallet, connections, sync] = await Promise.all([listOffers(user.id, { q: sp.q, cardId: sp.card, state, favorites: sp.fav === "1" }), listOffers(user.id, { state: "all" }), getWallet(user.id), listConnections(user.id), offerSyncStatus(user.id)]);
+  const [offers, all, wallet, connections, sync] = await Promise.all([rankedOffers(user.id, { q: sp.q, cardId: sp.card, state, favorites: sp.fav === "1" }), listOffers(user.id, { state: "all" }), getWallet(user.id), listConnections(user.id), offerSyncStatus(user.id)]);
   const on = today();
   const qs = new URLSearchParams(Object.entries(sp).filter(([k, v]) => v && k !== "add" && k !== "ok" && k !== "err") as [string, string][]);
   const back = `/offers${qs.size ? `?${qs}` : ""}`;
@@ -91,8 +91,8 @@ export default async function OffersPage({ searchParams }: { searchParams: Promi
           </form>
 
           {offers.length === 0 ? <Empty art="offers" title={all.length ? "No offers match these filters" : "No offers yet"}>{all.length ? "Try a different status or clear the filters." : "Add the offers you see in your issuer's app to track activation and expiry in one place."}</Empty> : (
-            <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              {offers.map((o) => {
+            (() => {
+              const tile = (o: (typeof offers)[number]) => {
                 const left = o.expiresOn ? daysBetween(on, o.expiresOn) : null;
                 const open = o.state === "available" || o.state === "activated";
                 return (
@@ -105,6 +105,7 @@ export default async function OffersPage({ searchParams }: { searchParams: Promi
                         </div>
                         <div className="mt-3 min-w-0">
                         <h2 className="truncate text-[15px] font-semibold text-muted">{o.merchant}</h2>
+                        {o.relevance.reason && <div className="mt-0.5 text-[12px] font-medium text-accent">{o.relevance.reason}</div>}
                         <div className="display mt-0.5 text-2xl font-bold leading-tight text-good">{describeOfferReward(o)}</div>
                         <div className="mt-1 text-[13px] text-muted">{[o.cardName, o.minSpendCents ? `min spend ${money0(o.minSpendCents)}` : null, o.expiresOn ? `${o.state === "expired" ? "expired" : "expires"} ${dateShort(o.expiresOn)}${open && left != null ? ` (${inDays(left)})` : ""}` : "no end date on file", o.usedOn ? `used ${dateShort(o.usedOn)}` : null].filter(Boolean).join(" · ")}</div>
                         {o.terms && <p className="mt-1 text-[13px] text-muted">{o.terms}</p>}
@@ -131,8 +132,23 @@ export default async function OffersPage({ searchParams }: { searchParams: Promi
                     </details>
                   </li>
                 );
-              })}
-            </ul>
+              };
+              const focused = !sp.q && !sp.card && sp.fav !== "1";
+              const picked = focused ? offers.filter((o) => o.relevance.tier !== "other") : offers;
+              const rest = focused ? offers.filter((o) => o.relevance.tier === "other") : [];
+              return (
+                <>
+                  {focused && <h2 className="mb-3 flex items-baseline gap-2 font-semibold">Picked for you <span className="text-sm font-normal text-muted">stores you shop at, then popular brands</span></h2>}
+                  {picked.length > 0 ? <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{picked.map(tile)}</ul> : <p className="text-sm text-muted">None of these offers are at stores you shop at or at well-known brands.</p>}
+                  {rest.length > 0 && (
+                    <details className="mt-6 rounded-2xl border border-line bg-surface">
+                      <summary className="cursor-pointer px-4 py-3 text-sm font-semibold">{rest.length} offer{rest.length === 1 ? "" : "s"} at other brands <span className="font-normal text-muted">· or search by name above</span></summary>
+                      <ul className="grid gap-4 border-t border-line p-4 sm:grid-cols-2 xl:grid-cols-3">{rest.map(tile)}</ul>
+                    </details>
+                  )}
+                </>
+              );
+            })()
           )}
         </>
       )}
