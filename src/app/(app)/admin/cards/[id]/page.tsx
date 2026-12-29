@@ -28,7 +28,7 @@ export default async function EditCard({ params }: { params: Promise<{ id: strin
         <input type="hidden" name="cardId" value={card.id} />
         <Panel title="Card">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <Field label="Annual fee ($)"><input name="annualFee" className="input" inputMode="decimal" defaultValue={card.annualFeeCents / 100} required /></Field>
+            <Field label="Annual fee ($)"><input name="annualFee" className="input" inputMode="decimal" defaultValue={card.annualFeeCents == null ? "" : card.annualFeeCents / 100} required /></Field>
             <Field label="Availability"><select name="status" className="input" defaultValue={card.status}><option value="active">Open to applicants</option><option value="discontinued">Discontinued</option><option value="invite_only">Invite only</option></select></Field>
             <Field label="Verification"><VSelect name="verification" value={card.verification} /></Field>
             <Field label="Last reviewed"><input type="date" name="lastReviewed" className="input" defaultValue={card.lastReviewed ?? today()} max={today()} /></Field>

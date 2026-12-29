@@ -75,7 +75,8 @@ export interface NormalizedCard extends Provenance {
   name: string;
   network: string;
   variant: "personal" | "business";
-  annualFeeCents: number;
+  /** Null when the source did not state the fee. Never shown as "no annual fee". */
+  annualFeeCents: number | null;
   feeWaivedFirstYear: boolean;
   foreignTxFee?: boolean | null;
   status: "active" | "discontinued" | "invite_only";

@@ -72,10 +72,13 @@ export function issuerCards<T extends { issuerName: string }>(institutionName: s
 
 /** Banks sometimes report only the points program ("Ultimate Rewards®"). Narrow choices to that program's cards. */
 const PROGRAM_HINTS: [RegExp, string][] = [[/ultimate\s*rewards/i, "chase_ur"], [/membership\s*rewards/i, "amex_mr"], [/thank\s*you/i, "citi_ty"]];
-export function narrowByProgram<T extends { programId: string }>(reportedName: string, options: T[]): T[] {
+export function narrowByProgram<T extends { programId: string; variant?: string }>(reportedName: string, options: T[]): T[] {
   const program = PROGRAM_HINTS.find(([re]) => re.test(reportedName))?.[1];
-  const narrowed = program ? options.filter((o) => o.programId === program) : [];
-  return narrowed.length ? narrowed : options;
+  let out = program ? options.filter((o) => o.programId === program) : options;
+  if (!out.length) out = options;
+  // Personal cards first unless the bank's name says business.
+  const personal = /business|\bink\b/i.test(reportedName) ? [] : out.filter((o) => o.variant !== "business");
+  return personal.length ? personal : out;
 }
 
 export function matchCatalogCard(accountName: string, institutionName: string, catalog: { id: string; name: string; issuerName: string }[]): string | null {
@@ -84,9 +87,11 @@ export function matchCatalogCard(accountName: string, institutionName: string, c
   const want = new Set(words(accountName));
   const scored = pool.map((c) => {
     const issuerWords = new Set(words(c.issuerName));
-    return { id: c.id, score: words(c.name).filter((w) => !issuerWords.has(w) && want.has(w)).length };
+    const own = words(c.name).filter((w) => !issuerWords.has(w));
+    // Words in common, with a small penalty for extra words so "World of Hyatt" beats "World of Hyatt Business".
+    return { id: c.id, score: own.filter((w) => want.has(w)).length - 0.01 * own.filter((w) => !want.has(w)).length, hits: own.filter((w) => want.has(w)).length };
   }).sort((a, b) => b.score - a.score);
-  return scored[0] && scored[0].score > 0 && scored[0].score > (scored[1]?.score ?? 0) ? scored[0].id : null;
+  return scored[0] && scored[0].hits > 0 && scored[0].score > (scored[1]?.score ?? -Infinity) ? scored[0].id : null;
 }
 
 /**

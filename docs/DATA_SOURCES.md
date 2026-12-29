@@ -48,6 +48,16 @@ Updates ship with the code: on start, a newer review date in `builtin.ts` republ
 
 Terms drift. Treat any review older than a few months as stale; the app already flags reviews older than 180 days.
 
+## Issuer listings (src/catalog/data/issuer-cards.json)
+
+On 2026-12-29 the card listing pages of Chase, American Express, Citi, Capital One, Bank of America, Wells Fargo, U.S. Bank and Barclays (personal and small business) were read by automated agents, plus selected product pages. This added about 120 cards, bringing the catalog to 147.
+
+- `ok: true` cards had their annual fee and earning rates on the issuer page and are marked verified. `ok: false` cards had only partial terms (often a listing headline, or an Amex business page that loads its rates in the browser) and are marked unverified.
+- `fee: null` means the page did not state the fee. The app shows "fee not confirmed" rather than "no annual fee", counts it as $0 in analytics with a note, and leaves such cards out of Discover rankings.
+- Hotel co-brand listings that advertise "up to N total points" include hotel loyalty points, so those rates were omitted rather than overstated.
+- Store, secured and student cards were not included.
+- The main purpose is identification: a bank account reported as a product name can now be matched to the right card and picture automatically.
+
 ## Card images
 
 At the project owner's direction, the app shows issuer-published card images for the 22 catalog cards (`src/catalog/card-images.ts`).

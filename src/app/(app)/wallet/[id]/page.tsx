@@ -195,7 +195,7 @@ export default async function CardPage({ params }: { params: Promise<{ id: strin
           <Panel title="Key dates">
             <dl className="space-y-2 text-sm">
               <div className="flex justify-between gap-3"><dt className="text-muted">Opened</dt><dd>{dateShort(uc.openedOn)}</dd></div>
-              <div className="flex justify-between gap-3"><dt className="text-muted">Annual fee</dt><dd>{card.annualFeeCents ? `${money0(card.annualFeeCents)}${card.feeWaivedFirstYear ? " (waived year one)" : ""}` : "None"}</dd></div>
+              <div className="flex justify-between gap-3"><dt className="text-muted">Annual fee</dt><dd>{card.annualFeeCents == null ? "Not confirmed" : card.annualFeeCents ? `${money0(card.annualFeeCents)}${card.feeWaivedFirstYear ? " (waived year one)" : ""}` : "None"}</dd></div>
               <div className="flex justify-between gap-3"><dt className="text-muted">Next anniversary</dt><dd>{anniversary ? `${dateShort(anniversary)} (${inDays(daysBetween(on, anniversary))})` : "Add open date"}</dd></div>
               <div className="flex justify-between gap-3"><dt className="text-muted">Payment due</dt><dd>{uc.dueDate ? dateShort(uc.dueDate) : "—"}</dd></div>
               <div className="flex justify-between gap-3"><dt className="text-muted">Foreign transaction fee</dt><dd>{card.foreignTxFee == null ? "Not on file" : card.foreignTxFee ? "Yes" : "None"}</dd></div>

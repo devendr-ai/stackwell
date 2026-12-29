@@ -4,6 +4,9 @@ export const money = (cents: number | null | undefined, opts: { cents?: boolean 
   return (cents < 0 ? "−" : "") + "$" + (Math.abs(cents) / 100).toLocaleString("en-US", { minimumFractionDigits: showCents ? 2 : 0, maximumFractionDigits: showCents ? 2 : 0 });
 };
 export const money0 = (cents: number | null | undefined) => money(cents, { cents: false });
+/** Annual fee for display. Null means the issuer did not state it, which is not the same as no fee. */
+export const feeLabel = (cents: number | null | undefined, style: "short" | "long" = "short") =>
+  cents == null ? "fee not confirmed" : cents === 0 ? "no annual fee" : style === "short" ? `${money0(cents)}/yr` : `${money0(cents)} annual fee`;
 export const pct = (n: number, digits = 1) => `${n.toFixed(digits)}%`;
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 export const dateShort = (iso: string | null | undefined) => (iso ? `${MONTHS[Number(iso.slice(5, 7)) - 1]} ${Number(iso.slice(8, 10))}, ${iso.slice(0, 4)}` : "—");

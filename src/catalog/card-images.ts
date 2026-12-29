@@ -7,6 +7,8 @@
  * Set CARD_IMAGES=off to disable issuer images entirely. URLs were verified on 2026-11-15 and will drift
  * as issuers reorganize their sites (Wells Fargo paths are versioned and the most likely to break).
  */
+import { DATA_IMAGES } from "./builtin";
+
 const CHASE = "https://creditcards.chase.com/content/dam/jpmc-marketplace/card-art";
 const AMEX = "https://icm.aexp-static.com/Internet/Acquisition/US_en/AppContent/OneSite/category/cardarts";
 const CAPONE = "https://ecm.capitalone.com/WCM/card/products";
@@ -43,5 +45,5 @@ const IMAGES: Record<string, string> = {
 };
 
 export const cardImagesEnabled = () => process.env.CARD_IMAGES !== "off";
-export const cardImageUrl = (cardId: string | null | undefined): string | null => (cardId && cardImagesEnabled() ? IMAGES[cardId] ?? null : null);
+export const cardImageUrl = (cardId: string | null | undefined): string | null => (cardId && cardImagesEnabled() ? IMAGES[cardId] ?? DATA_IMAGES[cardId] ?? null : null);
 export const CARD_IMAGE_IDS = Object.keys(IMAGES);

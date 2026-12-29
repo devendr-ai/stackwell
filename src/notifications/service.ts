@@ -56,8 +56,8 @@ export async function scanReminders(userId: string, on = today()): Promise<numbe
       await add({ category: "benefits", title: `${$(b.status.remainingCents)} of ${b.benefit.name} resets ${inDays(b.status.daysLeft)}`, body: `${b.item.displayName}: ${$(b.status.remainingCents)} unused for ${b.status.period.label}.`, link: "/benefits", dedupeKey: `benefit:${b.item.uc.id}:${b.benefit.key}:${b.status.period.end}` });
     }
     for (const r of await renewals(userId, on)) {
-      if (!r.date || r.daysLeft == null || r.daysLeft > 30 || r.item.card.annualFeeCents === 0) continue;
-      await add({ category: "benefits", title: `${r.item.displayName} annual fee ${inDays(r.daysLeft)}`, body: `${$(r.item.card.annualFeeCents)} annual fee is expected around ${r.date}, based on the open date you entered. A good time to review whether the card still earns its keep.`, link: `/wallet/${r.item.uc.id}`, dedupeKey: `renewal:${r.item.uc.id}:${r.date}` });
+      if (!r.date || r.daysLeft == null || r.daysLeft > 30 || !r.item.card.annualFeeCents) continue;
+      await add({ category: "benefits", title: `${r.item.displayName} annual fee ${inDays(r.daysLeft)}`, body: `${$(r.item.card.annualFeeCents!)} annual fee is expected around ${r.date}, based on the open date you entered. A good time to review whether the card still earns its keep.`, link: `/wallet/${r.item.uc.id}`, dedupeKey: `renewal:${r.item.uc.id}:${r.date}` });
     }
   }
   if (prefs.categories.bonuses) {

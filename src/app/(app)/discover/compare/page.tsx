@@ -34,7 +34,7 @@ export default async function ComparePage({ searchParams }: { searchParams: Prom
             <thead><tr><th className="w-36">&nbsp;</th>{cards.map((c) => <th key={c.id} className="normal-case tracking-normal"><div className="text-sm font-semibold text-ink">{c.name}</div><div className="font-normal">{c.issuerName}</div></th>)}</tr></thead>
             <tbody>
               <tr><td className="text-muted">Data status</td>{cards.map((c) => <td key={c.id}><VerifyBadge verification={c.verification} lastReviewed={c.lastReviewed} /></td>)}</tr>
-              <tr><td className="text-muted">Annual fee</td>{cards.map((c) => <td key={c.id} className="num font-medium">{c.annualFeeCents ? money0(c.annualFeeCents) : "None"}{c.feeWaivedFirstYear ? " (waived year one)" : ""}</td>)}</tr>
+              <tr><td className="text-muted">Annual fee</td>{cards.map((c) => <td key={c.id} className="num font-medium">{c.annualFeeCents == null ? "Not confirmed" : c.annualFeeCents ? money0(c.annualFeeCents) : "None"}{c.feeWaivedFirstYear ? " (waived year one)" : ""}</td>)}</tr>
               <tr><td className="text-muted">Rewards</td>{cards.map((c) => <td key={c.id}>{prog.get(c.programId)?.name ?? c.programId}</td>)}</tr>
               <tr><td className="text-muted">Network</td>{cards.map((c) => <td key={c.id}>{c.network}</td>)}</tr>
               <tr><td className="text-muted">Foreign fee</td>{cards.map((c) => <td key={c.id}>{c.foreignTxFee == null ? "Not on file" : c.foreignTxFee ? "Yes" : "None"}</td>)}</tr>

@@ -90,7 +90,8 @@ export const catalogCards = pgTable("catalog_cards", {
   name: text("name").notNull(),
   network: text("network").notNull(),
   variant: text("variant").$type<"personal" | "business">().notNull().default("personal"),
-  annualFeeCents: integer("annual_fee_cents").notNull(),
+  /** Null when the issuer's page did not state the fee. */
+  annualFeeCents: integer("annual_fee_cents"),
   feeWaivedFirstYear: boolean("fee_waived_first_year").notNull().default(false),
   foreignTxFee: boolean("foreign_tx_fee"),
   status: text("status").$type<"active" | "discontinued" | "invite_only">().notNull().default("active"),

@@ -1,0 +1,1 @@
+ALTER TABLE "catalog_cards" ALTER COLUMN "annual_fee_cents" DROP NOT NULL;

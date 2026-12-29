@@ -8,7 +8,7 @@ import { findMerchant } from "@/domain/merchants";
 
 const BANK_DOMAINS: Record<string, string> = {
   "chase": "chase.com", "american express": "americanexpress.com", "capital one": "capitalone.com", "citi": "citi.com",
-  "wells fargo": "wellsfargo.com", "discover": "discover.com", "bank of america": "bankofamerica.com",
+  "wells fargo": "wellsfargo.com", "discover": "discover.com", "bank of america": "bankofamerica.com", "us bank": "usbank.com", "u.s. bank": "usbank.com", "barclays": "barclaycardus.com",
 };
 
 export const brandLogosEnabled = () => process.env.BRAND_LOGOS !== "off";

@@ -26,7 +26,7 @@ export default async function BenefitsPage({ searchParams }: { searchParams: Pro
   const yearStart = `${on.slice(0, 4)}-01-01`;
   const usedYtd = history.filter((h) => h.usedOn >= yearStart).reduce((s, h) => s + h.amountCents, 0);
   const back = `/benefits${showHidden ? "?hidden=1" : ""}`;
-  const upcomingFees = fees.filter((f) => f.item.card.annualFeeCents > 0);
+  const upcomingFees = fees.filter((f) => (f.item.card.annualFeeCents ?? 0) > 0);
 
   return (
     <>

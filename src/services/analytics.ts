@@ -28,10 +28,10 @@ export async function walletAnalytics(userId: string, from: string, to: string) 
     const openFrom = w.uc.openedOn && w.uc.openedOn > from ? w.uc.openedOn : from;
     const openTo = w.uc.closedOn && w.uc.closedOn < to ? w.uc.closedOn : to;
     const heldDays = Math.max(0, daysBetween(openFrom, openTo) + 1);
-    const fee = (w.card.annualFeeCents * Math.min(heldDays, days)) / 365;
+    const fee = ((w.card.annualFeeCents ?? 0) * Math.min(heldDays, days)) / 365;
     return {
       cardId: w.uc.id, cardName: w.displayName, isActive: w.uc.isActive, spendCents: mine.reduce((sum, t) => sum + t.amountCents, 0), rewardsCents: rewards, benefitsCents: benefits, feeCents: fee, netCents: rewards + benefits - fee, txnCount: mine.length,
-      feeNote: w.card.annualFeeCents === 0 ? "No annual fee" : `$${(w.card.annualFeeCents / 100).toFixed(0)}/yr × ${Math.min(heldDays, days)} of 365 days`,
+      feeNote: w.card.annualFeeCents == null ? "Annual fee not confirmed, counted as $0" : w.card.annualFeeCents === 0 ? "No annual fee" : `$${(w.card.annualFeeCents / 100).toFixed(0)}/yr × ${Math.min(heldDays, days)} of 365 days`,
     };
   });
   const sum = (k: keyof Pick<AnalyticsLine, "spendCents" | "rewardsCents" | "benefitsCents" | "feeCents" | "netCents">) => lines.reduce((a, l) => a + l[k], 0);
@@ -64,7 +64,7 @@ export async function inferSpendingProfile(userId: string, on = today()): Promis
 }
 
 export interface DiscoveryRow {
-  cardId: string; name: string; issuerName: string; programName: string; annualFeeCents: number; verification: string; lastReviewed: string | null;
+  cardId: string; name: string; issuerName: string; programName: string; annualFeeCents: number | null; verification: string; lastReviewed: string | null;
   rewardsCents: number; incrementalCents: number; creditsCents: number; netIncrementalCents: number; topCategories: string[]; notes: string[];
 }
 
@@ -84,7 +84,8 @@ export async function discoverCards(userId: string, on = today()) {
   for (const ec of engineCards.filter((c) => c.active)) {
     for (const row of projectAnnual(ec, profile, on).byCategory) currentBest.set(row.category, Math.max(currentBest.get(row.category) ?? 0, row.valueCents));
   }
-  const rows: DiscoveryRow[] = catalog.filter((c) => !held.has(c.id) && c.status === "active").map((c) => {
+  // Rank only cards whose terms were checked and whose fee is known; a guess would distort the ranking.
+  const rows: DiscoveryRow[] = catalog.filter((c) => !held.has(c.id) && c.status === "active" && c.verification === "verified" && c.annualFeeCents != null).map((c) => {
     const program = progById.get(c.programId)!;
     const cpp = settings.valuations[c.programId] ?? program?.defaultCpp ?? 1;
     const proj = projectAnnual({ rules: c.rules, selections: {}, activations: {}, cpp }, profile, on);
@@ -93,7 +94,7 @@ export async function discoverCards(userId: string, on = today()) {
     const credits = c.benefits.filter((b) => b.amountCents && b.periodUnit && b.verification !== "expired" && b.verification !== "flagged").reduce((sum, b) => sum + b.amountCents! * ({ month: 12, quarter: 4, half: 2, year: 1 }[b.periodUnit!] / Math.max(1, b.periodCount)), 0);
     return {
       cardId: c.id, name: c.name, issuerName: c.issuerName, programName: program?.name ?? c.programId, annualFeeCents: c.annualFeeCents, verification: c.verification, lastReviewed: c.lastReviewed ?? null,
-      rewardsCents: proj.rewardsValueCents, incrementalCents: incremental, creditsCents: credits, netIncrementalCents: incremental - c.annualFeeCents, topCategories: gains.slice(0, 3).map((g) => g.category), notes: proj.notes,
+      rewardsCents: proj.rewardsValueCents, incrementalCents: incremental, creditsCents: credits, netIncrementalCents: incremental - (c.annualFeeCents ?? 0), topCategories: gains.slice(0, 3).map((g) => g.category), notes: proj.notes,
     };
   }).sort((a, b) => b.netIncrementalCents - a.netIncrementalCents);
   return { rows, hasProfile, profile, walletSize: wallet.length };

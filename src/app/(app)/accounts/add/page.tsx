@@ -5,7 +5,7 @@ import { CardArt } from "@/components/card-art";
 import { Submit } from "@/components/client";
 import { Badge, Notice, PageHeader } from "@/components/ui";
 import { loadCards, loadPrograms } from "@/catalog/service";
-import { money0 } from "@/lib/format";
+import { feeLabel } from "@/lib/format";
 import { plaidAllowedFor, plaidProvider } from "@/integrations/plaid";
 import { requireUser } from "@/lib/session";
 import { getWallet } from "@/services/wallet";
@@ -52,7 +52,7 @@ export default async function AddAccount({ searchParams }: { searchParams: Promi
                 <input type="checkbox" name="catalogCardId" value={c.id} className="peer absolute right-4 top-4 z-10 h-5 w-5 accent-[#c9482a]" aria-label={`Add ${c.name}`} />
                 <CardArt id={c.id} name={c.name} issuer={c.issuerName} network={c.network} size="fluid" />
                 <div className="mt-3 font-semibold">{c.name}</div>
-                <div className="text-[13px] text-muted">{progName.get(c.programId) ?? c.programId} · {c.annualFeeCents ? `${money0(c.annualFeeCents)}/yr` : "no annual fee"}</div>
+                <div className="text-[13px] text-muted">{progName.get(c.programId) ?? c.programId} · {feeLabel(c.annualFeeCents)}</div>
                 <div className="mt-2 flex flex-wrap gap-1.5">{held.has(c.id) && <Badge tone="info">Already in wallet</Badge>}{c.status !== "active" && <Badge>Not open to new applicants</Badge>}</div>
               </label>
             </li>

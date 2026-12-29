@@ -3,7 +3,7 @@ import { BadgeDollarSign, Gauge, Plus, Receipt, Wallet } from "lucide-react";
 import { CardArt } from "@/components/card-art";
 import { Badge, Empty, Notice, PageHeader, SourceBadge, Stat } from "@/components/ui";
 import { daysBetween, today } from "@/domain/dates";
-import { ago, inDays, money, money0, num } from "@/lib/format";
+import { ago, inDays, money, money0, num, feeLabel } from "@/lib/format";
 import { requireUser } from "@/lib/session";
 import { getWallet } from "@/services/wallet";
 
@@ -20,7 +20,7 @@ export default async function WalletPage() {
   const withBal = active.filter((w) => w.uc.balanceCents != null);
   const balance = withBal.reduce((s, w) => s + w.uc.balanceCents!, 0);
   const limit = withBal.reduce((s, w) => s + (w.uc.creditLimitCents ?? 0), 0);
-  const fees = active.reduce((s, w) => s + w.card.annualFeeCents, 0);
+  const fees = active.reduce((s, w) => s + (w.card.annualFeeCents ?? 0), 0);
   const missing = active.length - withBal.length;
 
   return (
@@ -46,7 +46,7 @@ export default async function WalletPage() {
                 {!uc.isActive && <Badge>Inactive</Badge>}
                 <SourceBadge source={uc.dataSource} />
               </div>
-              <div className="text-[13px] text-muted">{w.program.name} · {w.card.annualFeeCents ? `${money0(w.card.annualFeeCents)}/yr` : "no annual fee"}</div>
+              <div className="text-[13px] text-muted">{w.program.name} · {feeLabel(w.card.annualFeeCents)}</div>
               <dl className="mt-4 grid grid-cols-3 gap-3 border-t border-line pt-4 text-sm">
                 <div><dt className="text-[11.5px] uppercase tracking-wide text-muted">Balance</dt><dd className="num font-semibold">{money(uc.balanceCents)}</dd></div>
                 <div><dt className="text-[11.5px] uppercase tracking-wide text-muted">Due</dt><dd className="font-semibold">{uc.dueDate ? inDays(daysBetween(on, uc.dueDate)) : "—"}</dd></div>

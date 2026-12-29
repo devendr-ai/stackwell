@@ -240,6 +240,8 @@ describe("catalog matching", () => {
     expect(matchCatalogCard("Ultimate Rewards®", "Chase", catalog)).toBeNull();
     const ur = narrowByProgram("Ultimate Rewards®", issuerCards("Chase", catalog)).map((c) => c.id).sort();
     expect(ur).toEqual(["chase-freedom-flex", "chase-freedom-unlimited", "chase-sapphire-preferred", "chase-sapphire-reserve"]);
-    expect(narrowByProgram("CREDIT CARD", issuerCards("Chase", catalog)).length).toBe(issuerCards("Chase", catalog).length);
+    const chase = issuerCards("Chase", catalog);
+    expect(narrowByProgram("CREDIT CARD", chase).length).toBe(chase.filter((c) => c.variant === "personal").length);
+    expect(narrowByProgram("Ink Business card", chase).every((c) => chase.includes(c))).toBe(true);
   });
 });

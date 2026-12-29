@@ -3,7 +3,7 @@ import { Submit } from "@/components/client";
 import { Empty, Notice, PageHeader, Panel, VerifyBadge } from "@/components/ui";
 import { CATEGORIES, categoryLabel } from "@/domain/categories";
 import type { Verification } from "@/domain/types";
-import { money0 } from "@/lib/format";
+import { money0, feeLabel } from "@/lib/format";
 import { requireUser } from "@/lib/session";
 import { discoverCards } from "@/services/analytics";
 import { spendingProfileAction } from "../actions";
@@ -40,7 +40,7 @@ export default async function DiscoverPage() {
                   <input type="checkbox" name="ids" value={r.cardId} aria-label={`Compare ${r.name}`} className="mt-1.5" />
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2"><span className="num text-muted">{i + 1}.</span><span className="font-semibold">{r.name}</span><VerifyBadge verification={r.verification as Verification} lastReviewed={r.lastReviewed} /></div>
-                    <div className="text-[13px] text-muted">{r.issuerName} · {r.programName} · {r.annualFeeCents ? `${money0(r.annualFeeCents)} annual fee` : "no annual fee"}{r.creditsCents ? ` · up to ${money0(r.creditsCents)}/yr in credits (not counted)` : ""}</div>
+                    <div className="text-[13px] text-muted">{r.issuerName} · {r.programName} · {feeLabel(r.annualFeeCents, "long")}{r.creditsCents ? ` · up to ${money0(r.creditsCents)}/yr in credits (not counted)` : ""}</div>
                     <div className="mt-1 text-[13px]">{r.incrementalCents > 0 ? <>Adds about <strong>{money0(r.incrementalCents)}/yr</strong> in rewards over your current cards{r.topCategories.length ? `, mostly from ${r.topCategories.map((c) => categoryLabel(c).toLowerCase()).join(", ")}` : ""}.</> : "Does not beat your current cards in any category you spend in."}</div>
                   </div>
                   <div className="text-right"><div className={`num text-lg font-semibold ${r.netIncrementalCents > 0 ? "text-accent" : "text-muted"}`}>{r.netIncrementalCents > 0 ? "+" : ""}{money0(r.netIncrementalCents)}</div><div className="text-[12.5px] text-muted">net gain per year</div></div>

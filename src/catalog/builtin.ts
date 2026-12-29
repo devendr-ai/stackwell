@@ -11,6 +11,7 @@
 import type { Benefit, EarningRule, NormalizedCard, WelcomeOffer } from "@/domain/types";
 import type { CatalogAdapter, CatalogFetchResult } from "./adapter";
 import { PROGRAMS } from "./programs";
+import ISSUER_DATA from "./data/issuer-cards.json";
 
 export const BUILTIN_SOURCE_ID = "stackwell-sample";
 export const BUILTIN_REVIEWED = "2026-11-15";
@@ -39,10 +40,10 @@ const KEEP = new WeakSet<object>();
 const unconfirmed = <T extends object>(x: T): T => { KEEP.add(x); return x; };
 
 const ISSUERS: Record<string, string> = {
-  chase: "Chase", amex: "American Express", capital_one: "Capital One", citi: "Citi", wells_fargo: "Wells Fargo", discover: "Discover", bank_of_america: "Bank of America",
+  chase: "Chase", amex: "American Express", capital_one: "Capital One", citi: "Citi", wells_fargo: "Wells Fargo", discover: "Discover", bank_of_america: "Bank of America", us_bank: "U.S. Bank", barclays: "Barclays",
 };
 
-type CardOpts = { fee?: number; waived?: boolean; ftf?: boolean | null; network?: string; status?: NormalizedCard["status"]; src?: string; reviewedOnly?: boolean; rules: EarningRule[]; benefits?: Benefit[]; offers?: WelcomeOffer[] };
+type CardOpts = { fee?: number | null; waived?: boolean; ftf?: boolean | null; network?: string; status?: NormalizedCard["status"]; src?: string; reviewedOnly?: boolean; rules: EarningRule[]; benefits?: Benefit[]; offers?: WelcomeOffer[] };
 const card = (id: string, issuerId: string, name: string, programId: string, o: CardOpts): NormalizedCard => {
   // A card with `src` was reviewed against that page. `reviewedOnly` records the review without vouching for the terms.
   const reviewed = o.src ? { sourceUrl: o.src, lastReviewed: BUILTIN_REVIEWED } : {};
@@ -50,7 +51,7 @@ const card = (id: string, issuerId: string, name: string, programId: string, o: 
   const stamp = <T extends object>(x: T): T => (KEEP.has(x) ? x : { ...x, ...ok });
   return {
     ...prov, ...ok, id, issuerId, issuerName: ISSUERS[issuerId], programId, name, network: o.network ?? "Visa", variant: "personal",
-    annualFeeCents: (o.fee ?? 0) * 100, feeWaivedFirstYear: o.waived ?? false, foreignTxFee: o.ftf ?? null, status: o.status ?? "active",
+    annualFeeCents: o.fee === null ? null : (o.fee ?? 0) * 100, feeWaivedFirstYear: o.waived ?? false, foreignTxFee: o.ftf ?? null, status: o.status ?? "active",
     rules: o.rules.map(stamp), benefits: (o.benefits ?? []).map(stamp), welcomeOffers: (o.offers ?? []).map(stamp),
   };
 };
@@ -222,6 +223,34 @@ export const BUILTIN_CARDS: NormalizedCard[] = [
     cat("groceries-clubs", 2, ["groceries", "wholesale_clubs"], { capAmountCents: 250000, capPeriod: "quarter", capGroup: "combined" }),
   ], offers: [welcome("$200 online cash rewards bonus after $1,000 in purchases in the first 90 days", 200, "cash", 1000, 3)] }),
 ];
+
+/* ---------- cards read from issuer listings (src/catalog/data/issuer-cards.json) ---------- */
+
+interface DataRule { x: number; c?: string[]; m?: string[]; portal?: boolean; cap?: number; per?: "month" | "quarter" | "year"; t?: string; ex?: string[] }
+interface DataCard {
+  id: string; issuer: string; name: string; variant?: "business"; network?: string; fee: number | null; waived?: boolean; program: string; base?: number;
+  rules: DataRule[]; credits?: { n: string; a: number; p: "month" | "quarter" | "half" | "year"; an: "calendar" | "anniversary"; e?: boolean }[];
+  src: string; img?: string; ok: boolean; note?: string;
+}
+
+function fromData(d: DataCard): NormalizedCard {
+  const rules: EarningRule[] = [
+    ...(d.base != null ? [base(d.base)] : []),
+    ...d.rules.map((r, i) => rule(`r${i}`, "category", r.x, r.c ?? [], {
+      merchants: r.m ?? [], channel: r.portal ? "issuer_portal" : "any", capAmountCents: r.cap != null ? r.cap * 100 : null, capPeriod: r.per ?? null,
+      terms: r.t ?? (r.portal ? "Only for bookings made through the issuer's travel portal." : undefined), exclusions: r.ex ?? [],
+    })),
+  ];
+  const benefits = (d.credits ?? []).map((c, i) => credit(`c${i}`, c.n, c.a, c.p, c.an, { requiresEnrollment: !!c.e }));
+  const net = d.network ?? (d.issuer === "amex" ? "Amex" : /mastercard/i.test(d.name) ? "Mastercard" : "Visa");
+  const out = card(d.id, d.issuer, d.name, d.program, { fee: d.fee, waived: d.waived, network: net, src: d.src, reviewedOnly: !d.ok, rules, benefits });
+  return { ...out, variant: d.variant ?? "personal", lastReviewed: ISSUER_DATA.reviewed, rules: out.rules.map((r) => ({ ...r, lastReviewed: ISSUER_DATA.reviewed })) };
+}
+
+/** Card-art URLs from the issuer data file, keyed by card id. */
+export const DATA_IMAGES: Record<string, string> = Object.fromEntries((ISSUER_DATA.cards as DataCard[]).filter((c) => c.img).map((c) => [c.id, c.img!]));
+
+BUILTIN_CARDS.push(...(ISSUER_DATA.cards as DataCard[]).filter((d) => !BUILTIN_CARDS.some((c) => c.id === d.id)).map(fromData));
 
 export const builtinAdapter: CatalogAdapter = {
   info: {

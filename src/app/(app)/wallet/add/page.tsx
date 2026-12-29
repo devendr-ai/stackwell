@@ -3,7 +3,7 @@ import { Submit } from "@/components/client";
 import { Back, Badge, CardTile, Empty, Field, Notice, PageHeader, Panel, Tabs } from "@/components/ui";
 import { loadPrograms, searchCatalog } from "@/catalog/service";
 import { CATEGORIES } from "@/domain/categories";
-import { money0 } from "@/lib/format";
+import { feeLabel } from "@/lib/format";
 import { requireUser } from "@/lib/session";
 import { getWallet } from "@/services/wallet";
 import { addCatalogCardAction, addCustomCardAction } from "../../actions";
@@ -51,7 +51,7 @@ export default async function AddCard({ searchParams }: { searchParams: Promise<
                       <CardTile id={c.id} name={c.name} issuer={c.issuerName} size="md" />
                       <span className="min-w-0 flex-1">
                         <span className="block font-medium">{c.name}</span>
-                        <span className="block text-[13px] text-muted">{c.issuerName} · {progName.get(c.programId) ?? c.programId} · {c.annualFeeCents ? `${money0(c.annualFeeCents)}/yr` : "no annual fee"}</span>
+                        <span className="block text-[13px] text-muted">{c.issuerName} · {progName.get(c.programId) ?? c.programId} · {feeLabel(c.annualFeeCents)}</span>
                       </span>
                       {held.has(c.id) && <Badge tone="info">In wallet</Badge>}
                       {c.status !== "active" && <Badge>{c.status === "discontinued" ? "Discontinued" : "Invite only"}</Badge>}
