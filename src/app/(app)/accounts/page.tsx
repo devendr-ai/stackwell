@@ -29,10 +29,12 @@ export default async function AccountsPage() {
   const lastSync = live.map((c) => c.lastSuccessAt).filter((d): d is Date => !!d).sort((a, b) => b.getTime() - a.getTime())[0];
   const total = synced.length + manual.size;
 
+  // A synced card Stackwell could not match to the catalog: generic art until the user says which card it is.
+  const unknown = (w: WalletItem) => w.isCustom && !!w.uc.connectionId;
   const Thumbs = ({ cards }: { cards: WalletItem[] }) => (
     <div className="flex items-center gap-3">
       <span className="text-sm text-muted">{cards.length} card{cards.length === 1 ? "" : "s"}</span>
-      <div className="flex -space-x-5">{cards.slice(0, 4).map((w) => <Link key={w.uc.id} href={`/wallet/${w.uc.id}`} title={w.displayName} className="transition-transform hover:z-10 hover:-translate-y-0.5"><CardArt id={w.uc.catalogCardId} name={w.card.name} issuer={w.card.issuerName} size="sm" className="ring-2 ring-surface" /></Link>)}</div>
+      <div className="flex -space-x-5">{cards.slice(0, 4).map((w) => <Link key={w.uc.id} href={`/wallet/${w.uc.id}`} title={unknown(w) ? `${w.displayName}: choose which card this is` : w.displayName} className="relative transition-transform hover:z-10 hover:-translate-y-0.5"><CardArt id={w.uc.catalogCardId} name={w.card.name} issuer={w.card.issuerName} size="sm" className="ring-2 ring-surface" />{unknown(w) && <span aria-hidden className="absolute -right-1 -top-1 grid h-4 w-4 place-items-center rounded-full bg-warn text-[10px] font-bold text-white ring-2 ring-surface">?</span>}</Link>)}</div>
     </div>
   );
 
@@ -56,6 +58,12 @@ export default async function AccountsPage() {
                 <Link href="/connections" aria-label={`Manage ${conn.institutionName}`} title="Manage connection" className="grid h-9 w-9 place-items-center rounded-xl bg-surface-2 text-muted hover:text-ink"><Settings2 className="h-4 w-4" /></Link>
               </div>
               <div className="mt-2 flex flex-wrap gap-1.5">{conn.provider?.kind === "sandbox" && <Badge tone="warn">Simulated</Badge>}{conn.lastError && <Badge tone="danger">{conn.lastError.slice(0, 48)}</Badge>}</div>
+              {cards.some(unknown) && (
+                <Link href={`/wallet/${cards.find(unknown)!.uc.id}`} className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-warn/30 bg-warn-soft px-3 py-2 text-sm text-warn hover:brightness-95">
+                  <span><strong>{cards.filter(unknown).length} card{cards.filter(unknown).length === 1 ? "" : "s"} to identify.</strong> Tell Stackwell which card{cards.filter(unknown).length === 1 ? " this is" : "s these are"} to get the right rewards and picture.</span>
+                  <span className="shrink-0 font-semibold">Start →</span>
+                </Link>
+              )}
               <div className="mt-4 flex items-center justify-between gap-3 border-t border-line pt-4">
                 {conn.status === "reauth_required" && conn.providerId === "plaid"
                   ? <PlaidLinkButton mode="update" connectionId={conn.id} label="Reconnect" className="btn btn-primary btn-sm" />

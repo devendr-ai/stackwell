@@ -18,7 +18,7 @@ import { changePassword, deleteAccount, revokeAllSessions, updateSettings } from
 import { inferSpendingProfile } from "@/services/analytics";
 import { addExtraBenefit, createTracker, deleteBenefitUsage, deleteTracker, logBenefitUsage, removeExtraBenefit, setBenefitState, updateTracker } from "@/services/benefits";
 import { createOffer, deleteOffer, setOfferStatus, updateOfferFlags } from "@/services/offers";
-import { identifyCard, mergeLinkedCard, addCatalogCard, addCustomCard, addManualTransaction, deleteManualTransaction, removeCard, setRuleSelection, updateCardDetails, updateManualSnapshot } from "@/services/wallet";
+import { getWallet, identifyCard, mergeLinkedCard, addCatalogCard, addCustomCard, addManualTransaction, deleteManualTransaction, removeCard, setRuleSelection, updateCardDetails, updateManualSnapshot } from "@/services/wallet";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "");
 const on = (f: FormData, k: string) => f.get(k) === "on" || f.get(k) === "true";
@@ -71,9 +71,17 @@ export async function toggleActiveAction(f: FormData) {
   });
 }
 
+async function nextUnidentified(userId: string) {
+  return (await getWallet(userId)).find((w) => w.isCustom && !!w.uc.connectionId)?.uc.id ?? null;
+}
+
 export async function identifyCardAction(f: FormData) {
   const id = str(f, "id");
-  await act(f, `/wallet/${id}`, async (u) => { await identifyCard(u.id, id, str(f, "catalogCardId")); return "Card type set. Rates and benefits now come from the catalog."; });
+  await act(f, `/wallet/${id}`, async (u) => {
+    await identifyCard(u.id, id, str(f, "catalogCardId"));
+    const next = await nextUnidentified(u.id);
+    return next ? { to: `/wallet/${next}`, msg: "Card set. One more synced card to identify:" } : "Card type set. Rates, benefits, and picture now come from the catalog.";
+  });
 }
 
 /** Remove one or more cards and return to the page the request came from (Accounts tiles). */
@@ -82,7 +90,8 @@ export async function mergeCardAction(f: FormData) {
   await act(f, `/wallet/${id}`, async (u) => {
     const into = str(f, "manualId");
     await mergeLinkedCard(u.id, id, into);
-    return { to: `/wallet/${into}`, msg: "Merged. This card now syncs from your bank and keeps its earlier history." };
+    const next = await nextUnidentified(u.id);
+    return next ? { to: `/wallet/${next}`, msg: "Merged. Next synced card to identify:" } : { to: `/wallet/${into}`, msg: "Merged. This card now syncs from your bank and keeps its earlier history." };
   });
 }
 
