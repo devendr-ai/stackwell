@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { EngineCard } from "@/domain/engine";
-import { monthlyEarned, rewardCapture, type InsightTxn } from "@/domain/insights";
+import { isCardFee, monthlyEarned, prepareTxns, rewardCapture, type InsightTxn } from "@/domain/insights";
 import type { EarningRule, Program } from "@/domain/types";
 
 const prov = { sourceId: "test", verification: "verified" as const };
@@ -45,5 +45,49 @@ describe("monthly earned", () => {
     const m = monthlyEarned([flat1], [txn("a", "flat1", "gas", 10000, "2026-10-03"), txn("b", "flat1", "gas", 20000, "2026-12-09")], "2026-10", "2026-12");
     expect(m.map((x) => x.month)).toEqual(["2026-10", "2026-11", "2026-12"]);
     expect(m.map((x) => Math.round(x.earnedCents))).toEqual([100, 0, 200]);
+  });
+});
+
+describe("preparing card activity", () => {
+  const amex = card("plat", [rule("base", "base", 1, []), rule("portal", "category", 5, ["hotels"], )], { issuerName: "American Express" });
+  amex.rules[1] = { ...amex.rules[1], channel: "issuer_portal" };
+  const chase = card("csr", [rule("base", "base", 1, []), rule("travel", "category", 3, ["travel"])], { issuerName: "Chase" });
+
+  it("never treats card fees or interest as a missed opportunity", () => {
+    for (const m of ["RENEWAL MEMBERSHIP FEE", "ANNUAL FEE", "Platinum Card Annual Membership Fee", "INTEREST CHARGE ON PURCHASES", "LATE FEE", "FOREIGN TRANSACTION FEE"]) expect(isCardFee(m)).toBe(true);
+    for (const m of ["Delta Air Lines", "Feed The Children", "Coffee Interesting Co"]) expect(isCardFee(m)).toBe(false);
+    const { purchases, excluded } = prepareTxns([txn("RENEWAL MEMBERSHIP FEE", "flat1", "other", 89500)], [flat1]);
+    expect(purchases).toHaveLength(0);
+    expect(excluded[0].reason).toBe("card_fee");
+  });
+
+  it("drops purchases refunded in full and nets partial refunds", () => {
+    const { purchases, excluded } = prepareTxns([
+      txn("Viator", "flat1", "travel", 15708, "2026-12-01"), { ...txn("VIATOR", "flat1", "travel", -15708, "2026-12-04"), id: "r1" },
+      { ...txn("Target", "flat1", "superstores", 10000, "2026-12-02"), id: "t1" }, { ...txn("TARGET", "flat1", "superstores", -2500, "2026-12-06"), id: "r2" },
+      { ...txn("PAYMENT THANK YOU", "flat1", "other", -50000, "2026-12-07"), id: "p1" },
+    ], [flat1]);
+    expect(excluded.map((e) => [e.merchant, e.reason])).toEqual([["Viator", "refunded"]]);
+    expect(purchases).toHaveLength(1);
+    expect(purchases[0]).toMatchObject({ merchant: "Target", amountCents: 7500, refundedCents: 2500 });
+  });
+
+  it("does not match a refund to a different card or a later purchase", () => {
+    const { purchases } = prepareTxns([txn("Shop", "flat1", "other", 5000, "2026-12-10"), { ...txn("SHOP", "grocery4", "other", -5000, "2026-12-09"), id: "r" }], [flat1, grocery4]);
+    expect(purchases[0].amountCents).toBe(5000);
+  });
+
+  it("prices issuer-portal bookings at the portal rate and does not compare them", () => {
+    const { purchases, excluded } = prepareTxns([txn("AMEX Fine Hotels andAmexTravel.com", "plat", "hotels", 34413)], [amex, chase]);
+    expect(excluded[0].reason).toBe("issuer_portal");
+    const r = rewardCapture([amex, chase], purchases);
+    expect(r.missed).toHaveLength(0);
+    expect(r.earnedCents).toBeCloseTo(34413 * 0.05);
+  });
+
+  it("lists every card held with the math, best first", () => {
+    const r = rewardCapture([flat1, grocery4], [txn("wf", "flat1", "groceries", 10000)]);
+    expect(r.missed[0].options.map((o) => o.cardId)).toEqual(["grocery4", "flat1"]);
+    expect(r.missed[0].bestWhy).toMatch(/4% cash back on .* = \$4\.00/);
   });
 });

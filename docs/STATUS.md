@@ -20,7 +20,7 @@ As of 2026-11-14.
 - Data export (JSON) and account deletion; activity log
 - Health endpoint; CI workflow
 - ⌘K "which card?" bar (any page; read-only server action `quickBestCard`)
-- Reward capture and missed rewards (`domain/insights.ts`): each purchase on file re-priced on the card used vs. the best card held that day. Card rewards only; offers and caps are not counted. Shown only with 5+ purchases this year
+- Missed rewards page (`/missed-rewards`, `domain/insights.ts`): each purchase re-priced on the card used vs. every card held that day, with a hover breakdown. Card fees and interest are set aside; refunds and reversals are netted against the matching purchase (same card and merchant, within 120 days); bookings in a card's own travel portal are priced at the portal rate and not compared. Card rewards only; offers and caps are not counted. Shown only with 5+ purchases
 - Dashboard hero with year-to-date rewards, monthly sparkline, capture and credits-used rings; wallet card stack; offer logo tiles; phone tab bar; dark mode follows the system setting
 
 ## Simulated or sample (labeled in the UI)

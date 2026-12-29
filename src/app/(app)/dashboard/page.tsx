@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, CalendarClock, CreditCard, Gift, Landmark, Percent, Plus, Sparkles, Tag, TrendingDown, Wallet } from "lucide-react";
+import { ArrowRight, CalendarClock, CreditCard, Gift, Landmark, Percent, Plus, Sparkles, Tag, Wallet } from "lucide-react";
 import { CardArt } from "@/components/card-art";
 import { SearchTrigger } from "@/components/command-bar";
 import { Celebrate, CountUp, Rings } from "@/components/motion";
@@ -77,8 +77,6 @@ export default async function Dashboard() {
   const creditRows = benefits.filter((b) => !b.hidden && b.status.trackable && b.status.period && (b.status.amountCents ?? 0) > 0);
   const creditAmount = creditRows.reduce((s, b) => s + (b.status.amountCents ?? 0), 0);
   const creditsUsedPct = creditAmount ? (creditRows.reduce((s, b) => s + Math.min(b.status.usedCents, b.status.amountCents ?? 0), 0) / creditAmount) * 100 : null;
-  const missed = insights.recent.missed.slice(0, 5);
-  const missedTotal = insights.recent.missed.reduce((s, m) => s + m.missedCents, 0);
 
   const best = TOP_CATEGORIES.map((category) => ({ category, top: recommend(cards, { amountCents: 10000, category, date: on }, engineOffers, preference).best })).filter((b) => b.top);
   const spend = new Map<string, number>();
@@ -107,7 +105,7 @@ export default async function Dashboard() {
             <SearchTrigger className="mt-5 flex w-full max-w-md items-center gap-2.5 rounded-2xl border border-line bg-surface px-4 py-3 text-left text-muted shadow-sm transition-colors hover:border-accent/50 hover:text-ink" />
           </div>
 
-          <div className="card flex flex-col items-center gap-5 p-5 sm:flex-row">
+          <Link href="/missed-rewards" aria-label="Review missed rewards" className="card card-hover flex flex-col items-center gap-5 p-5 sm:flex-row">
             <div className="relative shrink-0">
               <Rings outer={capture} inner={creditsUsedPct} />
               <div className="absolute inset-0 grid place-items-center text-center"><span className="display num text-2xl font-bold">{capture == null ? "—" : `${capture.toFixed(0)}%`}</span></div>
@@ -121,8 +119,9 @@ export default async function Dashboard() {
                 <dt className="flex items-center gap-1.5 font-semibold"><span aria-hidden className="h-2.5 w-2.5 rounded-full bg-[#f5a524]" /> Credits used</dt>
                 <dd className="text-muted">{creditsUsedPct == null ? "No trackable credits yet" : `${creditsUsedPct.toFixed(0)}% of this period's statement credits`}</dd>
               </div>
+              {capture != null && <div className="flex items-center gap-1 font-medium text-accent">Review missed rewards <ArrowRight className="h-4 w-4" /></div>}
             </dl>
-          </div>
+          </Link>
         </div>
         {capture != null && capture >= 90 && <Celebrate storageKey={`sw-capture90-${on.slice(0, 7)}`} />}
       </section>
@@ -142,25 +141,6 @@ export default async function Dashboard() {
         <Stat icon={<Gift className="h-4 w-4" />} label="Credits to use" value={money0(creditsLeft)} tone={creditsLeft > 0 ? "good" : undefined} sub={`${credits.length} credit${credits.length === 1 ? "" : "s"} available now`} />
         <Stat icon={<Tag className="h-4 w-4" />} label="Open offers" value={offers.length} sub={`${offers.filter((o) => o.state === "activated").length} activated`} />
       </div>
-
-      {insights.enough && (
-        <Panel className="mt-6" title={<span className="flex items-center gap-2"><TrendingDown className="h-4 w-4 text-accent" /> Missed rewards, last 30 days</span>}
-          sub="Purchases where another card in your wallet would have earned more. Card rewards only; offers and caps are not counted."
-          actions={missedTotal > 0 ? <span className="num rounded-full bg-danger-soft px-2.5 py-0.5 text-sm font-semibold text-danger">−{money(missedTotal)}</span> : undefined}>
-          {missed.length === 0 ? <p className="text-sm text-good">You used your best card on every purchase in the last 30 days.</p> : (
-            <ul className="divide-y divide-line">{missed.map((m) => (
-              <li key={m.txnId} className="flex items-center gap-3 py-3">
-                <MerchantAvatar name={m.merchant} />
-                <div className="min-w-0 flex-1">
-                  <div className="truncate font-medium">{m.merchant} <span className="num font-normal text-muted">· {money(m.amountCents)}</span></div>
-                  <div className="truncate text-[13px] text-muted">Used {byId.get(m.usedCardId)?.displayName ?? m.usedCardName} ({money(m.earnedCents)}) · <span className="text-ink/80">{byId.get(m.bestCardId)?.displayName ?? m.bestCardName} would earn {money(m.bestCents)}</span></div>
-                </div>
-                <div className="num shrink-0 font-semibold text-danger">−{money(m.missedCents)}</div>
-              </li>))}
-            </ul>
-          )}
-        </Panel>
-      )}
 
       <Panel title="Your best card by category" sub="On a $100 purchase, with your valuations and activated offers." className="mt-6" actions={<Link href="/recommend" className="link text-sm">Check any store</Link>}>
         <ul className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-4">

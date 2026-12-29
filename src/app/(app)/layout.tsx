@@ -23,6 +23,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     { href: "/offers", label: "Offers", icon: "offers" },
     { href: "/benefits", label: "Benefits", icon: "benefits" },
     { href: "/analytics", label: "Analytics", icon: "analytics" },
+    { href: "/missed-rewards", label: "Missed rewards", icon: "missed" },
     { href: "/discover", label: "Discover", icon: "discover" },
     { href: "/notifications", label: "Notifications", icon: "notifications", badge: unread },
     { href: "/settings", label: "Settings", icon: "settings" },
