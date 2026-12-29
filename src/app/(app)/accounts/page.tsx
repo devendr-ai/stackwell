@@ -1,15 +1,16 @@
 import Link from "next/link";
-import { Plus, RefreshCw, Settings2 } from "lucide-react";
+import { Plus, RefreshCw, Settings2, Trash2 } from "lucide-react";
 import { BankAvatar } from "@/components/bank";
 import { PlaidLinkButton } from "@/components/plaid-link";
 import { CardArt } from "@/components/card-art";
 import { Submit } from "@/components/client";
 import { Badge, Empty, Notice, PageHeader } from "@/components/ui";
+import { plaidAllowedFor, plaidProvider } from "@/integrations/plaid";
 import { listConnections, type Health } from "@/integrations/service";
 import { ago } from "@/lib/format";
 import { requireUser } from "@/lib/session";
 import { getWallet, type WalletItem } from "@/services/wallet";
-import { reconnectAction, syncAction } from "../actions";
+import { reconnectAction, removeCardsAction, syncAction } from "../actions";
 
 export const metadata = { title: "Accounts" };
 const DOT: Record<Health, string> = { healthy: "bg-good", never_synced: "bg-warn", stale: "bg-warn", error: "bg-danger", reauth_required: "bg-danger", revoked: "bg-muted" };
@@ -37,7 +38,9 @@ export default async function AccountsPage() {
   return (
     <>
       <PageHeader title="Accounts" sub={total ? `${total} account${total === 1 ? "" : "s"} · ${lastSync ? `last sync ${ago(lastSync)}` : "no syncs yet"}` : "Add a bank to bring its cards into your wallet."} actions={<Link href="/accounts/add" className="btn btn-primary"><Plus className="h-4 w-4" /> Add account</Link>} />
-      <div className="mb-6"><Notice tone="info" title="How accounts are added today">Pick your bank and choose the cards you hold. Automatic syncing from real banks needs an approved data provider, which is not connected yet, so balances are entered by hand. You can try automatic sync with the built-in sandbox bank; its data is simulated and labeled. Stackwell never asks for bank passwords.</Notice></div>
+      <div className="mb-6">{plaidProvider.info.status === "available" && plaidAllowedFor(user.email)
+        ? <Notice tone="info" title="Two ways to add accounts">Connect a bank with Plaid to sync balances, due dates, and transactions automatically, or pick your bank and choose your cards to enter balances by hand. Manual tiles can be removed with the trash button. Stackwell never asks for bank passwords.</Notice>
+        : <Notice tone="info" title="How accounts are added">Pick your bank and choose the cards you hold, then enter balances by hand. You can try automatic sync with the built-in sandbox bank; its data is simulated and labeled. Stackwell never asks for bank passwords.</Notice>}</div>
 
       {total === 0 ? <Empty title="No accounts yet" action={<Link href="/accounts/add" className="btn btn-primary"><Plus className="h-4 w-4" /> Add account</Link>}>Choose a bank, tick the cards you have, and you are set up in under a minute.</Empty> : (
         <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -70,6 +73,29 @@ export default async function AccountsPage() {
                   <div className="truncate text-lg font-semibold">{bank}</div>
                   <div className="flex items-center gap-1.5 text-sm text-muted"><span className="h-2 w-2 rounded-full bg-muted" />Manual · you update balances</div>
                 </div>
+                <details className="relative">
+                  <summary aria-label={`Remove ${bank} cards`} title="Remove cards" className="grid h-9 w-9 cursor-pointer list-none place-items-center rounded-xl bg-surface-2 text-muted hover:text-danger"><Trash2 className="h-4 w-4" /></summary>
+                  <div className="absolute right-0 z-10 mt-2 w-72 rounded-2xl border border-line bg-surface p-3 shadow-xl">
+                    <p className="mb-2 text-[13px] text-muted">Removing a card deletes its offers, transactions, and benefit history. This cannot be undone.</p>
+                    <ul className="space-y-1.5">
+                      {cards.map((w) => (
+                        <li key={w.uc.id}>
+                          <form action={removeCardsAction} className="flex items-center gap-2">
+                            <input type="hidden" name="id" value={w.uc.id} /><input type="hidden" name="_back" value="/accounts" />
+                            <span className="min-w-0 flex-1 truncate text-sm">{w.displayName}{w.uc.last4 ? ` ·${w.uc.last4}` : ""}</span>
+                            <Submit className="btn btn-danger btn-sm" pendingText="…" confirm={`Remove ${w.displayName}? This cannot be undone.`}>Remove</Submit>
+                          </form>
+                        </li>
+                      ))}
+                    </ul>
+                    {cards.length > 1 && (
+                      <form action={removeCardsAction} className="mt-3 border-t border-line pt-3">
+                        {cards.map((w) => <input key={w.uc.id} type="hidden" name="id" value={w.uc.id} />)}<input type="hidden" name="_back" value="/accounts" />
+                        <Submit className="btn btn-danger btn-sm w-full" pendingText="Removing…" confirm={`Remove all ${cards.length} ${bank} cards? This cannot be undone.`}>Remove all {cards.length} cards</Submit>
+                      </form>
+                    )}
+                  </div>
+                </details>
               </div>
               <div className="mt-auto flex items-center justify-between gap-3 border-t border-line pt-4" style={{ marginTop: "1.25rem" }}>
                 <Link href={`/accounts/add?bank=${encodeURIComponent(cards[0].card.issuerId)}`} className="btn btn-secondary btn-sm"><Plus className="h-3.5 w-3.5" /> Add card</Link>

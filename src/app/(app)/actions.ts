@@ -76,6 +76,16 @@ export async function identifyCardAction(f: FormData) {
   await act(f, `/wallet/${id}`, async (u) => { await identifyCard(u.id, id, str(f, "catalogCardId")); return "Card type set. Rates and benefits now come from the catalog."; });
 }
 
+/** Remove one or more cards and return to the page the request came from (Accounts tiles). */
+export async function removeCardsAction(f: FormData) {
+  await act(f, "/accounts", async (u) => {
+    const ids = [...new Set(f.getAll("id").map(String))].slice(0, 50);
+    if (!ids.length) throw new UserError("Choose a card to remove.");
+    for (const id of ids) await removeCard(u.id, id);
+    return `${ids.length} card${ids.length === 1 ? "" : "s"} removed, along with their offers, transactions, and benefit history.`;
+  });
+}
+
 export async function removeCardAction(f: FormData) {
   await act(f, "/wallet", async (u) => {
     await removeCard(u.id, str(f, "id"));
