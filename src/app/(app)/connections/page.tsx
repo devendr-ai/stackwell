@@ -1,3 +1,4 @@
+import { Link2 } from "lucide-react";
 import Link from "next/link";
 import { Submit } from "@/components/client";
 import { Badge, Empty, Notice, PageHeader, Panel } from "@/components/ui";
@@ -26,7 +27,7 @@ export default async function ConnectionsPage() {
 
   return (
     <>
-      <PageHeader title="Connections" sub="Link accounts through a data provider to sync balances, transactions, and offers. You choose what each connection can access and can revoke it at any time." />
+      <PageHeader icon={<Link2 />} title="Connections" sub="Link accounts through a data provider to sync balances, transactions, and offers. You choose what each connection can access and can revoke it at any time." />
       <div className="mb-6"><Notice tone="info" title="How access works">Stackwell never asks for or stores bank usernames, passwords, or card numbers. Access is granted on the provider&apos;s own consent screen and stored only as an encrypted token that you can revoke here.</Notice></div>
 
       <h2 className="mb-2 font-semibold">Providers</h2>
@@ -43,7 +44,7 @@ export default async function ConnectionsPage() {
       </ul>
 
       <h2 className="mb-2 font-semibold">Your connections</h2>
-      {connections.length === 0 ? <Empty title="No connections yet">Everything in Stackwell works with manual entry. Connect the sandbox to see how syncing behaves, including failures and reconnects.</Empty> : (
+      {connections.length === 0 ? <Empty art="connections" title="No connections yet">Everything in Stackwell works with manual entry. Connect the sandbox to see how syncing behaves, including failures and reconnects.</Empty> : (
         <ul className="space-y-3">
           {connections.map((c) => {
             const h = HEALTH[c.health];

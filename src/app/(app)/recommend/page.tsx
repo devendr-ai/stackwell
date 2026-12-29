@@ -1,3 +1,4 @@
+import { Sparkles } from "lucide-react";
 import Link from "next/link";
 import { CopyLink } from "@/components/client";
 import { parseQuery, RecommendForm, RecommendationView, runRecommendation, type RecQuery } from "@/components/recommendation";
@@ -19,7 +20,7 @@ export default async function RecommendPage({ searchParams }: { searchParams: Pr
 
   return (
     <>
-      <PageHeader title="Best card" sub="See which card in your wallet earns the most for a purchase, and exactly why." actions={parsed.hasQuery ? <CopyLink label="Copy link to this check" /> : undefined} />
+      <PageHeader icon={<Sparkles />} title="Best card" sub="See which card in your wallet earns the most for a purchase, and exactly why." actions={parsed.hasQuery ? <CopyLink label="Copy link to this check" /> : undefined} />
       <Panel className="mb-6">
         <RecommendForm parsed={parsed} action="/recommend" />
         <datalist id="merchants">{MERCHANTS.map((m) => <option key={m.id} value={m.name} />)}</datalist>
@@ -27,7 +28,7 @@ export default async function RecommendPage({ searchParams }: { searchParams: Pr
 
       {data ? <RecommendationView result={data.result} parsed={parsed} wallet={data.wallet} /> : (
         <>
-          <Empty title="Pick a merchant or a category">Enter where you are shopping, or choose a spending category. Amount defaults to $100.</Empty>
+          <Empty art="search" title="Pick a merchant or a category">Enter where you are shopping, or choose a spending category. Amount defaults to $100.</Empty>
           <div className="mt-6"><h2 className="mb-2 text-sm font-medium text-muted">Common merchants</h2>
             <ul className="grid gap-3 sm:grid-cols-3 lg:grid-cols-4">{POPULAR.map((id) => { const m = MERCHANTS.find((x) => x.id === id)!; return <li key={id}><Link className="card flex items-center gap-3 p-3 transition-transform hover:-translate-y-0.5" href={`/recommend?merchant=${encodeURIComponent(m.name)}`}><MerchantAvatar name={m.name} /><span className="min-w-0"><span className="block truncate font-semibold">{m.name}</span><span className="block truncate text-[12.5px] text-muted">{categoryLabel(m.category)}</span></span></Link></li>; })}</ul>
           </div>

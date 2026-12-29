@@ -1,3 +1,4 @@
+import { ChartPie } from "lucide-react";
 import Link from "next/link";
 import { Empty, Notice, PageHeader, Panel, Stat, Tabs } from "@/components/ui";
 import { categoryLabel } from "@/domain/categories";
@@ -18,7 +19,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
 
   return (
     <>
-      <PageHeader title="Analytics" sub={`${dateShort(from)} – ${dateShort(to)} · ${a.days} days`} actions={<Link href="/settings#valuations" className="btn btn-secondary">Adjust point valuations</Link>} />
+      <PageHeader icon={<ChartPie />} title="Analytics" sub={`${dateShort(from)} – ${dateShort(to)} · ${a.days} days`} actions={<Link href="/settings#valuations" className="btn btn-secondary">Adjust point valuations</Link>} />
       <Tabs current={key} items={Object.entries(PERIODS).map(([k, label]) => ({ key: k, label, href: `/analytics?period=${k}` }))} />
       {sim && <div className="mb-4"><Notice tone="warn">This period includes <strong>simulated</strong> sandbox transactions. Figures are illustrative, not real.</Notice></div>}
 
@@ -29,7 +30,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
         <Stat label="Estimated net value" value={money0(t.netCents)} tone={t.netCents >= 0 ? "good" : "danger"} sub="rewards + benefits − fees" />
       </div>
 
-      {a.lines.length === 0 ? <div className="mt-6"><Empty title="No cards yet" action={<Link href="/wallet/add" className="btn btn-primary">Add a card</Link>}>Analytics appear once you have cards in your wallet.</Empty></div> : (
+      {a.lines.length === 0 ? <div className="mt-6"><Empty art="analytics" title="No cards yet" action={<Link href="/wallet/add" className="btn btn-primary">Add a card</Link>}>Analytics appear once you have cards in your wallet.</Empty></div> : (
         <>
           <Panel title="By card" className="mt-6">
             <div className="overflow-x-auto">

@@ -1,3 +1,4 @@
+import { Compass } from "lucide-react";
 import Link from "next/link";
 import { Submit } from "@/components/client";
 import { Empty, Notice, PageHeader, Panel, VerifyBadge } from "@/components/ui";
@@ -17,7 +18,7 @@ export default async function DiscoverPage() {
 
   return (
     <>
-      <PageHeader title="Discover cards" sub="Cards ranked by how much they would add to your current wallet, based on your own spending." />
+      <PageHeader icon={<Compass />} title="Discover cards" sub="Cards ranked by how much they would add to your current wallet, based on your own spending." />
       <div className="mb-6"><Notice tone="info" title="No advertising or referral relationships">Stackwell has no affiliate, referral, or sponsored arrangements with any card issuer. Nothing on this page is paid placement, and there are no application links. If sponsored listings are ever added, they will appear in a separate, labeled section and will never affect this ranking.</Notice></div>
 
       <Panel title="Your monthly spending" sub="Used only to estimate value. Edit any time." className="mb-6">
@@ -31,7 +32,7 @@ export default async function DiscoverPage() {
         </form>
       </Panel>
 
-      {!d.hasProfile ? <Empty title="Enter your spending to see recommendations">Ranking is personal: it compares each card&apos;s rates with the best rate you already have in each category.</Empty> : (
+      {!d.hasProfile ? <Empty art="analytics" title="Enter your spending to see recommendations">Ranking is personal: it compares each card&apos;s rates with the best rate you already have in each category.</Empty> : (
         <Panel title="Ranked for you" sub="Net gain = extra rewards beyond your current wallet − annual fee. Credits are listed but not counted in the ranking.">
           <form action="/discover/compare">
             <ul className="divide-y divide-line">

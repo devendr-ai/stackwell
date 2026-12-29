@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowRight, BadgeCheck, Gift, ShieldCheck, Sparkles, Tag, TrendingUp } from "lucide-react";
 import { Brand } from "@/components/brand";
-import { CardFan, SHOWCASE } from "@/components/card-fan";
+import { HeroArt } from "@/components/illustrations";
 import { CategoryIcon } from "@/components/visuals";
 import { currentUser } from "@/lib/session";
 
@@ -20,7 +20,7 @@ export default async function Landing() {
       <section className="hero border-x-0 border-t-0">
         <div className="mx-auto max-w-6xl px-5 pb-16 pt-6 sm:pb-24">
           <div className="flex items-center justify-between">
-            <Brand />
+            <Brand size={38} />
             <div className="flex gap-2"><Link href="/login" className="btn btn-ghost">Sign in</Link><Link href="/signup" className="btn btn-primary">Get started</Link></div>
           </div>
           <div className="mt-14 grid items-center gap-12 lg:grid-cols-[1.1fr_1fr]">
@@ -34,7 +34,7 @@ export default async function Landing() {
               </div>
             </div>
             <div className="relative">
-              <CardFan cards={SHOWCASE} />
+              <HeroArt className="mx-auto w-full max-w-md" />
               <div className="mx-auto mt-8 max-w-sm rounded-2xl border border-line bg-surface p-4 text-ink shadow-xl">
                 <div className="text-[11px] font-bold uppercase tracking-wider text-accent">Example · Best card for groceries</div>
                 <div className="mt-2 flex items-center gap-3">

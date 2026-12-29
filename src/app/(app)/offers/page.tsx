@@ -1,3 +1,4 @@
+import { Tag } from "lucide-react";
 import Link from "next/link";
 import { Submit } from "@/components/client";
 import { Back, Badge, Empty, Field, Notice, PageHeader, SourceBadge } from "@/components/ui";
@@ -29,13 +30,13 @@ export default async function OffersPage({ searchParams }: { searchParams: Promi
 
   return (
     <>
-      <PageHeader title="Offers" sub="Card-linked merchant offers across your cards. Activated offers are included in best-card recommendations." />
+      <PageHeader icon={<Tag />} title="Offers" sub="Card-linked merchant offers across your cards. Activated offers are included in best-card recommendations." />
       <div className="mb-4 space-y-2">
         <Notice tone="info" title="Offers are tracked manually">No live issuer offer feed is connected. Add offers you see in your issuer&apos;s app, activate them there, and mark them here. “Mark activated” only records what you did; it does not activate anything with the issuer.</Notice>
         {hasSim && <Notice tone="warn">Offers labeled <strong>Simulated</strong> come from the sandbox provider and are not real.</Notice>}
       </div>
 
-      {wallet.length === 0 ? <Empty title="Add a card first" action={<Link href="/wallet/add" className="btn btn-primary">Add a card</Link>}>Offers belong to a card in your wallet.</Empty> : (
+      {wallet.length === 0 ? <Empty art="offers" title="Add a card first" action={<Link href="/wallet/add" className="btn btn-primary">Add a card</Link>}>Offers belong to a card in your wallet.</Empty> : (
         <>
           <details open={sp.add === "1" || all.length === 0} className="card mb-6">
             <summary className="cursor-pointer px-4 py-3 font-semibold">Add an offer</summary>
@@ -64,7 +65,7 @@ export default async function OffersPage({ searchParams }: { searchParams: Promi
             {qs.size > 0 && <Link href="/offers" className="btn btn-ghost">Clear</Link>}
           </form>
 
-          {offers.length === 0 ? <Empty title={all.length ? "No offers match these filters" : "No offers yet"}>{all.length ? "Try a different status or clear the filters." : "Add the offers you see in your issuer's app to track activation and expiry in one place."}</Empty> : (
+          {offers.length === 0 ? <Empty art="offers" title={all.length ? "No offers match these filters" : "No offers yet"}>{all.length ? "Try a different status or clear the filters." : "Add the offers you see in your issuer's app to track activation and expiry in one place."}</Empty> : (
             <ul className="space-y-2">
               {offers.map((o) => {
                 const left = o.expiresOn ? daysBetween(on, o.expiresOn) : null;

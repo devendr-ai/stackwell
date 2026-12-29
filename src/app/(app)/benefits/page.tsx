@@ -1,3 +1,4 @@
+import { Gift } from "lucide-react";
 import Link from "next/link";
 import { Submit } from "@/components/client";
 import { Back, Badge, Empty, Field, Notice, PageHeader, Panel, Progress, Stat, VerifyBadge } from "@/components/ui";
@@ -15,7 +16,7 @@ export default async function BenefitsPage({ searchParams }: { searchParams: Pro
   const showHidden = (await searchParams).hidden === "1";
   const on = today();
   const [all, trackers, wallet, history, fees] = await Promise.all([benefitsOverview(user.id, on), listTrackers(user.id, on), getWallet(user.id), usageHistory(user.id, { limit: 40 }), renewals(user.id, on)]);
-  if (!wallet.length) return (<><PageHeader title="Benefits" /><Empty title="Add a card first" action={<Link href="/wallet/add" className="btn btn-primary">Add a card</Link>}>Credits, bonuses, and renewal dates are tracked per card.</Empty></>);
+  if (!wallet.length) return (<><PageHeader icon={<Gift />} title="Benefits" /><Empty art="benefits" title="Add a card first" action={<Link href="/wallet/add" className="btn btn-primary">Add a card</Link>}>Credits, bonuses, and renewal dates are tracked per card.</Empty></>);
 
   const views = all.filter((b) => showHidden || !b.hidden);
   const hiddenCount = all.filter((b) => b.hidden).length;
@@ -30,7 +31,7 @@ export default async function BenefitsPage({ searchParams }: { searchParams: Pro
 
   return (
     <>
-      <PageHeader title="Benefits" sub="Statement credits, bonuses, and renewal dates. A credit is shown as available only when the terms on file support it." />
+      <PageHeader icon={<Gift />} title="Benefits" sub="Statement credits, bonuses, and renewal dates. A credit is shown as available only when the terms on file support it." />
       <div className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Stat label="Available now" value={money0(remaining)} tone={remaining ? "good" : undefined} sub="unused credits this period" />
         <Stat label="Resetting within 14 days" value={soon.length} tone={soon.length ? "warn" : undefined} sub={soon.length ? `${money0(soon.reduce((s, b) => s + (b.status.remainingCents ?? 0), 0))} would be lost` : "nothing urgent"} />

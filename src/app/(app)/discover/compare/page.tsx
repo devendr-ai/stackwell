@@ -1,3 +1,4 @@
+import { Compass } from "lucide-react";
 import Link from "next/link";
 import { Empty, PageHeader, Panel, VerifyBadge } from "@/components/ui";
 import { loadCards, loadPrograms } from "@/catalog/service";
@@ -17,7 +18,7 @@ export default async function ComparePage({ searchParams }: { searchParams: Prom
 
   return (
     <>
-      <PageHeader title="Compare cards" sub="Side-by-side terms from the catalog. Review status is shown for each card." actions={<Link href="/discover" className="btn btn-ghost">Back to discover</Link>} />
+      <PageHeader icon={<Compass />} title="Compare cards" sub="Side-by-side terms from the catalog. Review status is shown for each card." actions={<Link href="/discover" className="btn btn-ghost">Back to discover</Link>} />
       <Panel className="mb-6">
         <form className="flex flex-wrap items-end gap-2">
           {[0, 1, 2, 3].map((i) => (
@@ -28,7 +29,7 @@ export default async function ComparePage({ searchParams }: { searchParams: Prom
           <button className="btn btn-primary">Compare</button>
         </form>
       </Panel>
-      {cards.length < 2 ? <Empty title="Pick at least two cards">Choose cards above to compare fees, earning rates, and credits.</Empty> : (
+      {cards.length < 2 ? <Empty art="analytics" title="Pick at least two cards">Choose cards above to compare fees, earning rates, and credits.</Empty> : (
         <div className="overflow-x-auto rounded-xl border border-line bg-surface">
           <table className="tbl min-w-[640px]">
             <thead><tr><th className="w-36">&nbsp;</th>{cards.map((c) => <th key={c.id} className="normal-case tracking-normal"><div className="text-sm font-semibold text-ink">{c.name}</div><div className="font-normal">{c.issuerName}</div></th>)}</tr></thead>

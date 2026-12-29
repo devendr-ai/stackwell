@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Plus, RefreshCw, Settings2, Trash2 } from "lucide-react";
+import { Landmark, Plus, RefreshCw, Settings2, Trash2 } from "lucide-react";
 import { BankAvatar } from "@/components/bank";
 import { PlaidLinkButton } from "@/components/plaid-link";
 import { Popover } from "@/components/popover";
@@ -47,7 +47,7 @@ export default async function AccountsPage() {
 
   return (
     <>
-      <PageHeader title="Accounts" sub={total ? `${total} account${total === 1 ? "" : "s"} · ${lastSync ? `last sync ${ago(lastSync)}` : "no syncs yet"}` : "Add a bank to bring its cards into your wallet."} actions={<Link href="/accounts/add" className="btn btn-primary"><Plus className="h-4 w-4" /> Add account</Link>} />
+      <PageHeader icon={<Landmark />} title="Accounts" sub={total ? `${total} account${total === 1 ? "" : "s"} · ${lastSync ? `last sync ${ago(lastSync)}` : "no syncs yet"}` : "Add a bank to bring its cards into your wallet."} actions={<Link href="/accounts/add" className="btn btn-primary"><Plus className="h-4 w-4" /> Add account</Link>} />
       <div className="mb-6">{plaidProvider.info.status === "available" && plaidAllowedFor(user.email)
         ? <Notice tone="info" title="Two ways to add accounts">Connect a bank with Plaid to sync balances, due dates, and transactions automatically, or pick your bank and choose your cards to enter balances by hand. Manual tiles can be removed with the trash button. Stackwell never asks for bank passwords.</Notice>
         : <Notice tone="info" title="How accounts are added">Pick your bank and choose the cards you hold, then enter balances by hand. You can try automatic sync with the built-in sandbox bank; its data is simulated and labeled. Stackwell never asks for bank passwords.</Notice>}</div>
@@ -97,7 +97,7 @@ export default async function AccountsPage() {
         </section>
       )}
 
-      {total === 0 ? <Empty title="No accounts yet" action={<Link href="/accounts/add" className="btn btn-primary"><Plus className="h-4 w-4" /> Add account</Link>}>Choose a bank, tick the cards you have, and you are set up in under a minute.</Empty> : (
+      {total === 0 ? <Empty art="cards" title="No accounts yet" action={<Link href="/accounts/add" className="btn btn-primary"><Plus className="h-4 w-4" /> Add account</Link>}>Choose a bank, tick the cards you have, and you are set up in under a minute.</Empty> : (
         <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {synced.map(({ conn, cards }) => (
             <li key={conn.id} className="card flex flex-col p-5">

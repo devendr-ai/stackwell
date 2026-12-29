@@ -1,3 +1,4 @@
+import { CreditCard } from "lucide-react";
 import Link from "next/link";
 import { Submit } from "@/components/client";
 import { Back, Badge, CardTile, Empty, Field, Notice, PageHeader, Panel, Tabs } from "@/components/ui";
@@ -29,7 +30,7 @@ export default async function AddCard({ searchParams }: { searchParams: Promise<
 
   return (
     <>
-      <PageHeader title="Add a card" sub="Pick from the catalog, or define a custom card if yours is not listed." actions={<Link href="/wallet" className="btn btn-ghost">Cancel</Link>} />
+      <PageHeader icon={<CreditCard />} title="Add a card" sub="Pick from the catalog, or define a custom card if yours is not listed." actions={<Link href="/wallet" className="btn btn-ghost">Cancel</Link>} />
       <Tabs current={tab} items={[{ key: "catalog", label: "From catalog", href: "/wallet/add" }, { key: "custom", label: "Custom card", href: "/wallet/add?tab=custom" }]} />
 
       {tab === "catalog" ? (
@@ -41,7 +42,7 @@ export default async function AddCard({ searchParams }: { searchParams: Promise<
           </form>
           <div className="mb-4"><Notice tone="info">Card terms come from the sample catalog and are not yet verified against current issuer terms. Prefer browsing by bank? <Link className="underline" href="/accounts/add">Add an account</Link>.</Notice></div>
           {results.length === 0 ? (
-            <Empty title={q ? `No cards match “${q}”` : "The catalog is empty"} action={<Link className="btn btn-secondary" href="/wallet/add?tab=custom">Create a custom card</Link>}>Try a shorter search, or add the card yourself with its earning rates.</Empty>
+            <Empty art="cards" title={q ? `No cards match “${q}”` : "The catalog is empty"} action={<Link className="btn btn-secondary" href="/wallet/add?tab=custom">Create a custom card</Link>}>Try a shorter search, or add the card yourself with its earning rates.</Empty>
           ) : (
             <ul className="space-y-2">
               {results.map((c) => (

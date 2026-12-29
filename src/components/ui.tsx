@@ -1,16 +1,20 @@
 import Link from "next/link";
+import { EmptyArt, type EmptyKind } from "./illustrations";
 import type { ReactNode } from "react";
 import type { Verification } from "@/domain/types";
 import { dateShort } from "@/lib/format";
 
 const cx = (...a: (string | false | null | undefined)[]) => a.filter(Boolean).join(" ");
 
-export function PageHeader({ title, sub, actions }: { title: string; sub?: ReactNode; actions?: ReactNode }) {
+export function PageHeader({ title, sub, actions, icon }: { title: string; sub?: ReactNode; actions?: ReactNode; icon?: ReactNode }) {
   return (
     <header className="mb-6 flex flex-wrap items-end justify-between gap-3">
-      <div className="min-w-0">
-        <h1 className="text-2xl font-semibold">{title}</h1>
-        {sub && <p className="mt-1 max-w-2xl text-muted">{sub}</p>}
+      <div className="flex min-w-0 items-center gap-3.5">
+        {icon && <span aria-hidden className="icon-tile grid h-12 w-12 shrink-0 place-items-center rounded-2xl shadow-[0_8px_18px_-8px_rgb(232_83_47/0.7)] [&>svg]:h-6 [&>svg]:w-6">{icon}</span>}
+        <div className="min-w-0">
+        <h1 className="text-[26px] font-bold tracking-tight">{title}</h1>
+        {sub && <p className="mt-0.5 max-w-2xl text-muted">{sub}</p>}
+        </div>
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
     </header>
@@ -36,13 +40,14 @@ export function Panel({ title, sub, actions, children, className, id }: { title?
 
 export function Stat({ label, value, sub, tone, icon }: { label: string; value: ReactNode; sub?: ReactNode; tone?: "good" | "warn" | "danger"; icon?: ReactNode }) {
   return (
-    <div className="card p-4">
-      <div className="flex items-center justify-between gap-2">
+    <div className="card card-hover relative overflow-hidden p-4">
+      <div aria-hidden className={cx("absolute -right-6 -top-6 h-20 w-20 rounded-full opacity-60", tone === "good" ? "bg-good-soft" : tone === "warn" ? "bg-warn-soft" : tone === "danger" ? "bg-danger-soft" : "bg-accent-soft")} />
+      <div className="relative flex items-center justify-between gap-2">
         <div className="text-[12px] font-semibold uppercase tracking-wide text-muted">{label}</div>
-        {icon && <span aria-hidden className={cx("grid h-8 w-8 place-items-center rounded-xl", tone === "good" ? "bg-good-soft text-good" : tone === "warn" ? "bg-warn-soft text-warn" : tone === "danger" ? "bg-danger-soft text-danger" : "bg-accent-soft text-accent")}>{icon}</span>}
+        {icon && <span aria-hidden className={cx("grid h-9 w-9 place-items-center rounded-xl", tone === "good" ? "bg-good text-white" : tone === "warn" ? "bg-warn text-white" : tone === "danger" ? "bg-danger text-white" : "icon-tile")}>{icon}</span>}
       </div>
-      <div className={cx("num mt-1 text-[26px] font-semibold leading-tight", tone === "good" && "text-good", tone === "warn" && "text-warn", tone === "danger" && "text-danger")}>{value}</div>
-      {sub && <div className="mt-0.5 text-[13px] text-muted">{sub}</div>}
+      <div className={cx("num relative mt-1 text-[28px] font-bold leading-tight tracking-tight", tone === "good" && "text-good", tone === "warn" && "text-warn", tone === "danger" && "text-danger")}>{value}</div>
+      {sub && <div className="relative mt-0.5 text-[13px] text-muted">{sub}</div>}
     </div>
   );
 }
@@ -73,10 +78,11 @@ export function VerifyBadge({ verification, lastReviewed, isCustom }: { verifica
   return <Badge tone={v.tone} title={v.title}>{v.label}{lastReviewed ? ` · reviewed ${dateShort(lastReviewed)}` : verification === "unverified" ? " · unverified" : ""}</Badge>;
 }
 
-export function Empty({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
+export function Empty({ title, children, action, art = "cards" }: { title: string; children?: ReactNode; action?: ReactNode; art?: EmptyKind }) {
   return (
-    <div className="rounded-2xl border border-dashed border-line bg-surface-2 px-6 py-12 text-center">
-      <h3 className="font-semibold">{title}</h3>
+    <div className="rounded-3xl border border-line px-6 py-10 text-center" style={{ background: "radial-gradient(60% 80% at 50% 0%, #ffe9dc, transparent 70%), var(--surface)" }}>
+      <EmptyArt kind={art} className="mx-auto mb-3 h-28 w-40" />
+      <h3 className="text-lg font-semibold">{title}</h3>
       {children && <p className="mx-auto mt-1 max-w-md text-sm text-muted">{children}</p>}
       {action && <div className="mt-4 flex justify-center gap-2">{action}</div>}
     </div>

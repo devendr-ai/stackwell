@@ -42,7 +42,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <form action={logoutAction}><button aria-label="Sign out" title="Sign out" className="grid h-8 w-8 place-items-center rounded-lg text-muted hover:bg-line/60 hover:text-ink"><LogOut className="h-4 w-4" /></button></form>
         </div>
       </aside>
-      <div className="min-w-0">
+      <div className="page-glow min-w-0 min-h-screen">
         <header className="sticky top-0 z-20 border-b border-line bg-surface lg:hidden">
           <div className="flex items-center justify-between px-4 py-3">
             <Link href="/dashboard"><Brand /></Link>

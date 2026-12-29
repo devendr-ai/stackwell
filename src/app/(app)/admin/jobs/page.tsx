@@ -22,7 +22,7 @@ export default async function JobsPage() {
         <Stat label="Queued" value={counts.queued ?? 0} /><Stat label="Running" value={counts.running ?? 0} /><Stat label="Succeeded" value={counts.succeeded ?? 0} /><Stat label="Failed permanently" value={counts.dead ?? 0} tone={counts.dead ? "danger" : undefined} />
       </div>
       <Panel title="Recent jobs">
-        {jobs.length === 0 ? <Empty title="No jobs yet">Jobs are created by the scheduler for syncs, reminders, email, and cleanup.</Empty> : (
+        {jobs.length === 0 ? <Empty art="search" title="No jobs yet">Jobs are created by the scheduler for syncs, reminders, email, and cleanup.</Empty> : (
           <div className="overflow-x-auto"><table className="tbl"><thead><tr><th>Type</th><th>Status</th><th>Attempts</th><th>Run at</th><th>Result or error</th><th><span className="sr-only">Actions</span></th></tr></thead><tbody>
             {jobs.map((j) => <tr key={j.id}><td className="font-mono text-[13px]">{j.type}</td><td><Badge tone={TONE[j.status]}>{j.status === "dead" ? "failed permanently" : j.status}</Badge></td><td className="num">{j.attempts}/{j.maxAttempts}</td><td className="whitespace-nowrap">{dateTime(j.runAt)}</td><td className="max-w-md truncate text-[13px] text-muted">{j.lastError ?? (j.result ? JSON.stringify(j.result) : "")}</td><td>{j.status === "dead" && <form action={retryJobAction}><input type="hidden" name="id" value={j.id} /><Submit className="link text-[13px]" pendingText="…">Retry</Submit></form>}</td></tr>)}
           </tbody></table></div>

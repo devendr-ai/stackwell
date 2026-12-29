@@ -46,7 +46,7 @@ export function NavLinks({ items, orientation }: { items: NavItem[]; orientation
         const active = pathname === i.href || pathname.startsWith(i.href + "/") || (i.href === "/accounts" && pathname.startsWith("/connections"));
         const Icon = ICONS[i.icon];
         const base = orientation === "side" ? "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-[14.5px] transition-colors" : "flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-sm";
-        const tone = active ? "bg-accent-soft font-semibold text-accent" : "text-muted hover:bg-surface-2 hover:text-ink";
+        const tone = active ? "font-semibold text-white shadow-[0_6px_14px_-6px_rgb(232_83_47/0.7)] [background:linear-gradient(135deg,#f0683f,#c8401c)]" : "text-muted hover:bg-accent-soft hover:text-ink";
         return (
           <Link key={i.href} href={i.href} aria-current={active ? "page" : undefined} className={`${base} ${tone}`}>
             <Icon aria-hidden className={`h-[18px] w-[18px] ${active ? "" : "opacity-80"}`} strokeWidth={2} />

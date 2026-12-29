@@ -40,7 +40,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       </Panel>
 
       <Panel title={`Review queue (${pending.length})`} sub="Imports and user reports waiting for an editor." className="mb-6">
-        {pending.length === 0 ? <Empty title="Nothing to review">Imports that differ from the published catalog, and corrections reported by users, appear here.</Empty> : (
+        {pending.length === 0 ? <Empty art="search" title="Nothing to review">Imports that differ from the published catalog, and corrections reported by users, appear here.</Empty> : (
           <ul className="space-y-3">
             {pending.map((cr) => (
               <li key={cr.id} className="rounded-lg border border-line p-3">

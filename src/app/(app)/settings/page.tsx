@@ -1,3 +1,4 @@
+import { Settings } from "lucide-react";
 import { desc, eq } from "drizzle-orm";
 import { Submit } from "@/components/client";
 import { Field, Notice, PageHeader, Panel } from "@/components/ui";
@@ -22,7 +23,7 @@ export default async function SettingsPage() {
 
   return (
     <>
-      <PageHeader title="Settings" sub={`Signed in as ${user.email}`} />
+      <PageHeader icon={<Settings />} title="Settings" sub={`Signed in as ${user.email}`} />
       <div className="space-y-6">
         <Panel title="Reward preference" sub="Breaks close calls in favor of the rewards you would rather earn. Reported values are never changed.">
           <form action={preferenceAction} className="grid gap-3 sm:grid-cols-3">

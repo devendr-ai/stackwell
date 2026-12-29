@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   title: { default: "Stackwell", template: "%s · Stackwell" },
   description: "Manage your credit cards, pick the best card for every purchase, and track offers, credits, and bonuses.",
 };
-export const viewport: Viewport = { width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#E8532F" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

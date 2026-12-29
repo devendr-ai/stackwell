@@ -1,3 +1,4 @@
+import { Link2 } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Submit } from "@/components/client";
@@ -21,7 +22,7 @@ export default async function NewConnection({ searchParams }: { searchParams: Pr
     }
     return (
       <>
-        <PageHeader title="Connect your bank" sub="Plaid opens in a secure window. You log in to your bank there, not here." actions={<Link href="/connections" className="btn btn-ghost">Cancel</Link>} />
+        <PageHeader icon={<Link2 />} title="Connect your bank" sub="Plaid opens in a secure window. You log in to your bank there, not here." actions={<Link href="/connections" className="btn btn-ghost">Cancel</Link>} />
         {plaidEnv() === "sandbox" && <div className="mb-4"><Notice tone="warn" title="Plaid Sandbox">This deployment uses Plaid&apos;s test environment. Choose a test bank and log in with username <code>user_good</code> and password <code>pass_good</code>. Real banks will not work until the deployment is switched to Plaid production.</Notice></div>}
         <form id="plaid-consent" className="space-y-6">
           <Panel title="1. Choose what to share" sub="Only checked items are requested. Plaid shows only your credit card accounts to Stackwell.">

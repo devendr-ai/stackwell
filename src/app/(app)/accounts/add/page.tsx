@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronRight, FlaskConical, Link2, PencilLine } from "lucide-react";
+import { ChevronRight, FlaskConical, Landmark, Link2, PencilLine } from "lucide-react";
 import { BankAvatar } from "@/components/bank";
 import { CardArt } from "@/components/card-art";
 import { Submit } from "@/components/client";
@@ -24,7 +24,7 @@ export default async function AddAccount({ searchParams }: { searchParams: Promi
   if (!picked) {
     return (
       <>
-        <PageHeader title="Add account" sub="Choose your bank to see its cards." actions={<Link href="/accounts" className="btn btn-ghost">Cancel</Link>} />
+        <PageHeader icon={<Landmark />} title="Add account" sub="Choose your bank to see its cards." actions={<Link href="/accounts" className="btn btn-ghost">Cancel</Link>} />
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {banks.map((b) => (
             <li key={b.id}><Link href={`/accounts/add?bank=${b.id}`} className="card flex items-center gap-3 p-4 transition-transform hover:-translate-y-0.5"><BankAvatar name={b.name} /><span className="min-w-0 flex-1"><span className="block truncate font-semibold">{b.name}</span><span className="block text-[13px] text-muted">{b.count} card{b.count === 1 ? "" : "s"} in catalog</span></span><ChevronRight className="h-4 w-4 text-muted" /></Link></li>

@@ -1,3 +1,4 @@
+import { Bell } from "lucide-react";
 import Link from "next/link";
 import { Submit } from "@/components/client";
 import { Badge, Empty, PageHeader, Panel } from "@/components/ui";
@@ -18,12 +19,12 @@ export default async function NotificationsPage() {
   const transport = emailTransport();
   return (
     <>
-      <PageHeader title="Notifications" sub={unread ? `${unread} unread` : "You are all caught up."} actions={<>
+      <PageHeader icon={<Bell />} title="Notifications" sub={unread ? `${unread} unread` : "You are all caught up."} actions={<>
         <form action={scanNowAction}><Submit className="btn btn-secondary" pendingText="Checking…">Check for reminders now</Submit></form>
         {unread > 0 && <form action={markReadAction}><Submit className="btn btn-secondary">Mark all read</Submit></form>}
         <Link href="/settings#notifications" className="btn btn-ghost">Preferences</Link>
       </>} />
-      {list.length === 0 ? <Empty title="No notifications yet">Reminders appear here for expiring offers, credits about to reset, bonus deadlines, payments due, and connection problems. They are checked a few times a day.</Empty> : (
+      {list.length === 0 ? <Empty art="notifications" title="No notifications yet">Reminders appear here for expiring offers, credits about to reset, bonus deadlines, payments due, and connection problems. They are checked a few times a day.</Empty> : (
         <ul className="space-y-2">
           {list.map((n) => (
             <li key={n.id} className={`flex flex-wrap items-start justify-between gap-3 rounded-xl border p-4 ${n.readAt ? "border-line bg-surface" : "border-accent/40 bg-accent-soft/40"}`}>

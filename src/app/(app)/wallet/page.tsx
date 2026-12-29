@@ -15,7 +15,7 @@ export default async function WalletPage() {
   const wallet = await getWallet(user.id);
   const on = today();
   if (!wallet.length) {
-    return (<><PageHeader title="Wallet" /><Empty title="Your wallet is empty" action={<><Link href="/accounts/add" className="btn btn-primary"><Plus className="h-4 w-4" /> Add account</Link><Link href="/wallet/add?tab=custom" className="btn btn-secondary">Custom card</Link></>}>Add a bank and pick your cards, or create a custom card.</Empty></>);
+    return (<><PageHeader icon={<Wallet />} title="Wallet" /><Empty art="cards" title="Your wallet is empty" action={<><Link href="/accounts/add" className="btn btn-primary"><Plus className="h-4 w-4" /> Add account</Link><Link href="/wallet/add?tab=custom" className="btn btn-secondary">Custom card</Link></>}>Add a bank and pick your cards, or create a custom card.</Empty></>);
   }
   const active = wallet.filter((w) => w.uc.isActive);
   const withBal = active.filter((w) => w.uc.balanceCents != null);
@@ -26,7 +26,7 @@ export default async function WalletPage() {
 
   return (
     <>
-      <PageHeader title="Wallet" sub={`${active.length} active card${active.length === 1 ? "" : "s"}. Every value shows where it came from.`} actions={<><Link href="/accounts/add" className="btn btn-primary"><Plus className="h-4 w-4" /> Add card</Link></>} />
+      <PageHeader icon={<Wallet />} title="Wallet" sub={`${active.length} active card${active.length === 1 ? "" : "s"}. Every value shows where it came from.`} actions={<><Link href="/accounts/add" className="btn btn-primary"><Plus className="h-4 w-4" /> Add card</Link></>} />
       <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Stat icon={<Wallet className="h-4 w-4" />} label="Balance" value={withBal.length ? money0(balance) : "—"} sub={missing ? `${missing} card${missing === 1 ? "" : "s"} without a balance` : "all active cards"} />
         <Stat icon={<BadgeDollarSign className="h-4 w-4" />} label="Available credit" value={limit ? money0(limit - balance) : "—"} sub={limit ? `of ${money0(limit)} total limit` : "No limits on file"} />
