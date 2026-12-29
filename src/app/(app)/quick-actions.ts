@@ -6,7 +6,9 @@ import { today } from "@/domain/dates";
 import { findMerchant, merchantById, searchMerchants } from "@/domain/merchants";
 import { rate } from "@/lib/describe";
 import { requireUser } from "@/lib/session";
-import { recommendFor } from "@/services/wallet";
+import { recommend } from "@/domain/engine";
+import { overpassQuery, toPlaces, type OsmElement } from "@/domain/places";
+import { engineInputs, recommendFor } from "@/services/wallet";
 
 export interface QuickSuggestion { kind: "merchant" | "category"; id: string; label: string; sub: string; logo: string | null }
 export interface QuickCard { cardId: string; name: string; issuer: string; last4: string | null; image: string | null; rateLabel: string; effectivePct: number; valueCents: number; ruleLabel: string }
@@ -38,4 +40,46 @@ export async function quickBestCard(input: string, pick?: { kind: "merchant" | "
     };
   });
   return { suggestions, answer: { query: q, merchantName: merchant?.name ?? null, where: merchant?.name ?? (pick?.kind === "category" ? categoryLabel(category) : q), category, guessed, amountCents, cards } };
+}
+
+export interface NearbyPlace { id: string; name: string; categoryLabel: string; category: string; distanceM: number; card: { name: string; image: string | null; issuer: string; last4: string | null; effectivePct: number } | null }
+
+/**
+ * Best card for stores near a location. Coordinates are rounded to about 100 m, sent only to the public
+ * OpenStreetMap Overpass service to list nearby places, and never stored or logged.
+ */
+export async function nearbyBestCards(latIn: number, lonIn: number): Promise<{ places: NearbyPlace[]; error?: string }> {
+  const user = await requireUser();
+  if (!Number.isFinite(latIn) || !Number.isFinite(lonIn) || Math.abs(latIn) > 90 || Math.abs(lonIn) > 180) return { places: [], error: "Location not available." };
+  const lat = Math.round(latIn * 1000) / 1000, lon = Math.round(lonIn * 1000) / 1000;
+  const query = async (radius: number): Promise<OsmElement[] | string> => {
+    try {
+      const res = await fetch("https://overpass-api.de/api/interpreter", {
+        method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded", "User-Agent": "Stackwell/1.0 (card rewards app)" },
+        body: `data=${encodeURIComponent(overpassQuery(lat, lon, radius))}`, signal: AbortSignal.timeout(12000), cache: "no-store",
+      });
+      if (!res.ok) return "The map service is busy. Try again in a minute.";
+      return ((await res.json()) as { elements?: OsmElement[] }).elements ?? [];
+    } catch {
+      return "Could not reach the map service. Try again.";
+    }
+  };
+  // Suburbs are sparsely mapped: start close, widen if little turns up.
+  let elements = await query(500);
+  if (typeof elements === "string") return { places: [], error: elements };
+  if (toPlaces(elements, lat, lon).length < 5) {
+    const wider = await query(1500);
+    if (typeof wider !== "string") elements = wider;
+  }
+  const places = toPlaces(elements, lat, lon);
+  if (!places.length) return { places: [] };
+  const { wallet, cards, offers, preference } = await engineInputs(user.id, today());
+  const byId = new Map(wallet.map((w) => [w.uc.id, w]));
+  return {
+    places: places.map((p) => {
+      const best = recommend(cards, { amountCents: 10000, category: p.category, merchantId: p.merchantId, merchantName: p.name, date: today() }, offers, preference).best;
+      const w = best ? byId.get(best.cardId) : undefined;
+      return { id: p.id, name: p.name, category: p.category, categoryLabel: categoryLabel(p.category), distanceM: p.distanceM, card: best ? { name: best.cardName, image: cardImageUrl(w?.uc.catalogCardId), issuer: best.issuerName, last4: w?.uc.last4 ?? null, effectivePct: best.effectiveRatePct } : null };
+    }),
+  };
 }

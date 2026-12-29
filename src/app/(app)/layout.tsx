@@ -3,7 +3,7 @@ import { after } from "next/server";
 import { Suspense } from "react";
 import { LogOut, Search } from "lucide-react";
 import { Brand } from "@/components/brand";
-import { Flash, MobileTabs, NavLinks, type NavItem } from "@/components/client";
+import { Flash, MobileTabs, MobileTopBar, NavLinks, type NavItem } from "@/components/client";
 import { CommandBar, Kbd, SearchTrigger } from "@/components/command-bar";
 import { lazyTick } from "@/jobs/handlers";
 import { requireUser } from "@/lib/session";
@@ -46,13 +46,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </div>
       </aside>
       <div className="page-glow min-w-0 min-h-screen">
-        <header className="sticky top-0 z-20 border-b border-line bg-surface lg:hidden">
-          <div className="flex items-center justify-between px-4 py-3">
-            <Link href="/dashboard"><Brand /></Link>
-            <div className="flex items-center gap-1">
-              <SearchTrigger label="Find the best card" className="grid h-9 w-9 place-items-center rounded-xl text-muted hover:bg-accent-soft hover:text-ink"><Search className="h-[18px] w-[18px]" aria-hidden /></SearchTrigger>
-              <form action={logoutAction}><button aria-label="Sign out" className="grid h-9 w-9 place-items-center rounded-xl text-muted hover:bg-accent-soft hover:text-ink"><LogOut className="h-[18px] w-[18px]" /></button></form>
-            </div>
+        <header className="sticky top-0 z-20 bg-bg/80 backdrop-blur-lg lg:hidden">
+          <div className="flex items-center justify-between px-4 py-2.5">
+            <Link href="/dashboard"><Brand size={30} /></Link>
+            <MobileTopBar items={items} initial={initial} name={user.name} signOut={<form action={logoutAction}><button className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm hover:bg-surface-2"><LogOut className="h-[18px] w-[18px]" /> Sign out</button></form>} />
           </div>
         </header>
         <main id="main" className="mx-auto max-w-6xl px-4 pb-28 pt-6 sm:px-8 lg:py-9">

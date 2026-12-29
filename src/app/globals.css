@@ -82,6 +82,9 @@
 }
 
 html { color-scheme: light dark; }
+/* Nothing may widen the page on a phone: grid and flex children shrink to fit, and stray overflow is clipped. */
+html, body { overflow-x: clip; }
+.grid > * { min-width: 0; }
 body { background: var(--bg); color: var(--ink); font-family: var(--font-sans); font-size: 15px; line-height: 1.5; }
 h1, h2, h3 { text-wrap: balance; letter-spacing: -0.01em; }
 h1, .display { font-family: var(--font-display); letter-spacing: -0.025em; }

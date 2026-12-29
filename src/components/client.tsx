@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useFormStatus } from "react-dom";
-import { Bell, ChartPie, Landmark, Compass, Gift, LayoutDashboard, Link2, Menu, Search, Settings, ShieldCheck, Sparkles, Tag, TrendingDown, Wallet } from "lucide-react";
+import { Bell, ChartPie, Landmark, Compass, Gift, LayoutDashboard, Link2, Search, Settings, ShieldCheck, Sparkles, Tag, TrendingDown, Wallet } from "lucide-react";
 import { useEffect, useRef } from "react";
 import type { ReactNode } from "react";
 
@@ -71,46 +71,61 @@ export function CopyLink({ label = "Copy link" }: { label?: string }) {
   );
 }
 
-const TAB_HREFS = ["/dashboard", "/wallet", "/offers"];
+const TABS: { href: string; label: string }[] = [{ href: "/dashboard", label: "Home" }, { href: "/wallet", label: "Wallet" }, { href: "/recommend", label: "Best card" }, { href: "/offers", label: "Offers" }, { href: "/benefits", label: "Benefits" }];
+export const TAB_HREFS = TABS.map((t) => t.href);
 
-/** Phone navigation: a bottom tab bar with the ⌘K search in the middle and everything else under More. */
+/** Phone navigation: a floating tab bar with the five most used pages. Everything else is in the profile menu. */
 export function MobileTabs({ items }: { items: NavItem[] }) {
   const pathname = usePathname();
-  const more = useRef<HTMLDetailsElement>(null);
-  useEffect(() => { if (more.current) more.current.open = false; }, [pathname]);
   const isActive = (href: string) => pathname === href || pathname.startsWith(href + "/");
-  const tab = (href: string) => {
-    const i = items.find((x) => x.href === href)!;
-    const Icon = ICONS[i.icon];
-    const on = isActive(href);
-    return (
-      <Link key={href} href={href} aria-current={on ? "page" : undefined} className={`flex flex-1 flex-col items-center gap-0.5 py-1.5 text-[11px] font-medium ${on ? "text-accent" : "text-muted"}`}>
-        <Icon aria-hidden className="h-[22px] w-[22px]" strokeWidth={on ? 2.4 : 2} />{i.label}
-      </Link>
-    );
-  };
-  const rest = items.filter((i) => !TAB_HREFS.includes(i.href));
-  const restActive = rest.some((i) => isActive(i.href));
   return (
-    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-lg lg:hidden">
-      <div className="mx-auto flex max-w-md items-end px-2">
-        {tab("/dashboard")}{tab("/wallet")}
-        <div className="flex flex-1 justify-center">
-          <button type="button" aria-label="Find the best card" onClick={() => window.dispatchEvent(new Event("stackwell:open-search"))} className="-mt-5 grid h-14 w-14 place-items-center rounded-full text-white shadow-[0_10px_24px_-8px_rgb(232_83_47/0.8)] [background:linear-gradient(135deg,#f0683f,#c8401c)]">
-            <Search className="h-6 w-6" aria-hidden />
-          </button>
-        </div>
-        {tab("/offers")}
-        <details ref={more} className="group relative flex flex-1">
-          <summary className={`flex flex-1 cursor-pointer list-none flex-col items-center gap-0.5 py-1.5 text-[11px] font-medium [&::-webkit-details-marker]:hidden ${restActive ? "text-accent" : "text-muted"}`}><Menu aria-hidden className="h-[22px] w-[22px]" />More</summary>
-          <div className="absolute bottom-[calc(100%+10px)] right-0 w-56 rounded-2xl border border-line bg-surface p-2 shadow-[0_20px_50px_-15px_rgb(60_20_5/0.4)]">
-            {rest.map((i) => { const Icon = ICONS[i.icon]; const on = isActive(i.href); return (
-              <Link key={i.href} href={i.href} aria-current={on ? "page" : undefined} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm ${on ? "bg-accent-soft font-semibold text-accent" : "hover:bg-surface-2"}`}>
-                <Icon aria-hidden className="h-[18px] w-[18px]" /><span className="flex-1">{i.label}</span>{!!i.badge && <span className="num rounded-full bg-accent px-1.5 text-[11px] font-bold text-accent-ink">{i.badge}</span>}
-              </Link>); })}
-          </div>
-        </details>
+    <nav aria-label="Main" className="fixed inset-x-3 bottom-[max(12px,env(safe-area-inset-bottom))] z-30 rounded-[28px] border border-line bg-surface/85 p-1.5 shadow-[0_18px_40px_-18px_rgb(60_20_5/0.45)] backdrop-blur-xl lg:hidden">
+      <div className="flex">
+        {TABS.map((t) => {
+          const i = items.find((x) => x.href === t.href);
+          if (!i) return null;
+          const Icon = ICONS[i.icon];
+          const on = isActive(t.href);
+          return (
+            <Link key={t.href} href={t.href} aria-current={on ? "page" : undefined} className={`flex flex-1 flex-col items-center gap-0.5 rounded-[22px] py-1.5 text-[11px] font-semibold transition-colors ${on ? "bg-accent-soft text-accent" : "text-muted"}`}>
+              <Icon aria-hidden className="h-[22px] w-[22px]" strokeWidth={on ? 2.4 : 2} />{t.label}
+            </Link>
+          );
+        })}
       </div>
     </nav>
+  );
+}
+
+/** Phone top bar: search, notifications with unread count, and a profile menu with the remaining pages. */
+export function MobileTopBar({ items, initial, name, signOut }: { items: NavItem[]; initial: string; name: string; signOut: ReactNode }) {
+  const pathname = usePathname();
+  const menu = useRef<HTMLDetailsElement>(null);
+  useEffect(() => { if (menu.current) menu.current.open = false; }, [pathname]);
+  useEffect(() => {
+    const close = (e: PointerEvent) => { if (menu.current?.open && !menu.current.contains(e.target as Node)) menu.current.open = false; };
+    document.addEventListener("pointerdown", close);
+    return () => document.removeEventListener("pointerdown", close);
+  }, []);
+  const notif = items.find((i) => i.href === "/notifications");
+  const rest = items.filter((i) => !TAB_HREFS.includes(i.href) && i.href !== "/notifications");
+  const pill = "grid h-10 w-10 place-items-center rounded-full border border-line bg-surface text-ink shadow-sm";
+  return (
+    <div className="flex items-center gap-2">
+      <button type="button" aria-label="Find the best card" onClick={() => window.dispatchEvent(new Event("stackwell:open-search"))} className={pill}><Search className="h-[18px] w-[18px]" /></button>
+      <Link href="/notifications" aria-label={`Notifications${notif?.badge ? `, ${notif.badge} unread` : ""}`} className={`${pill} relative`}>
+        <Bell className="h-[18px] w-[18px]" />
+        {!!notif?.badge && <span className="num absolute -right-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1 text-[10.5px] font-bold text-accent-ink">{notif.badge}</span>}
+      </Link>
+      <details ref={menu} className="relative">
+        <summary aria-label="Menu" className="grid h-10 w-10 cursor-pointer list-none place-items-center rounded-full font-bold text-white shadow-sm [background:linear-gradient(135deg,#f28a5b,#c9482a)] [&::-webkit-details-marker]:hidden">{initial}</summary>
+        <div className="absolute right-0 top-12 z-40 w-60 rounded-2xl border border-line bg-surface p-2 shadow-[0_20px_50px_-15px_rgb(60_20_5/0.45)]">
+          <div className="truncate px-3 py-2 text-sm font-semibold">{name}</div>
+          {rest.map((i) => { const Icon = ICONS[i.icon]; const on = pathname === i.href || pathname.startsWith(i.href + "/"); return (
+            <Link key={i.href} href={i.href} aria-current={on ? "page" : undefined} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm ${on ? "bg-accent-soft font-semibold text-accent" : "hover:bg-surface-2"}`}><Icon aria-hidden className="h-[18px] w-[18px]" />{i.label}</Link>); })}
+          <div className="mt-1 border-t border-line pt-1">{signOut}</div>
+        </div>
+      </details>
+    </div>
   );
 }
