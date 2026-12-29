@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Plus, RefreshCw, Settings2, Trash2 } from "lucide-react";
 import { BankAvatar } from "@/components/bank";
 import { PlaidLinkButton } from "@/components/plaid-link";
+import { Popover } from "@/components/popover";
 import { CardArt } from "@/components/card-art";
 import { Submit } from "@/components/client";
 import { Badge, Empty, Notice, PageHeader } from "@/components/ui";
@@ -73,9 +74,7 @@ export default async function AccountsPage() {
                   <div className="truncate text-lg font-semibold">{bank}</div>
                   <div className="flex items-center gap-1.5 text-sm text-muted"><span className="h-2 w-2 rounded-full bg-muted" />Manual · you update balances</div>
                 </div>
-                <details className="relative">
-                  <summary aria-label={`Remove ${bank} cards`} title="Remove cards" className="grid h-9 w-9 cursor-pointer list-none place-items-center rounded-xl bg-surface-2 text-muted hover:text-danger"><Trash2 className="h-4 w-4" /></summary>
-                  <div className="absolute right-0 z-10 mt-2 w-72 rounded-2xl border border-line bg-surface p-3 shadow-xl">
+                <Popover triggerLabel={`Remove ${bank} cards`} trigger={<Trash2 className="h-4 w-4" />} triggerClassName="grid h-9 w-9 cursor-pointer place-items-center rounded-xl bg-surface-2 text-muted hover:text-danger">
                     <p className="mb-2 text-[13px] text-muted">Removing a card deletes its offers, transactions, and benefit history. This cannot be undone.</p>
                     <ul className="space-y-1.5">
                       {cards.map((w) => (
@@ -94,8 +93,7 @@ export default async function AccountsPage() {
                         <Submit className="btn btn-danger btn-sm w-full" pendingText="Removing…" confirm={`Remove all ${cards.length} ${bank} cards? This cannot be undone.`}>Remove all {cards.length} cards</Submit>
                       </form>
                     )}
-                  </div>
-                </details>
+                </Popover>
               </div>
               <div className="mt-auto flex items-center justify-between gap-3 border-t border-line pt-4" style={{ marginTop: "1.25rem" }}>
                 <Link href={`/accounts/add?bank=${encodeURIComponent(cards[0].card.issuerId)}`} className="btn btn-secondary btn-sm"><Plus className="h-3.5 w-3.5" /> Add card</Link>
