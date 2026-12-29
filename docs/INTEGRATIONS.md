@@ -44,7 +44,7 @@ All data it produces is stored with `data_source = sandbox` and labeled "Simulat
 - **OAuth banks**: set `PLAID_REDIRECT_URI` to `<APP_URL>/connections/plaid-oauth` and register the same URL in the Plaid dashboard. In production, Plaid must also approve access to each OAuth institution.
 - **Not provided by Plaid**: reward balances, card-linked offers, autopay status. No webhooks are used; data refreshes on the daily cron, on page visits, and with Sync now.
 - **Cost**: Sandbox is free. New US teams get a free trial with a small number of real connections (10 at the time of writing); after that Transactions and Liabilities are each billed monthly per connected bank. Check the Plaid dashboard for current terms.
-- **Not verified yet**: tested against a fake Plaid API in the test suite; not yet run against Plaid Sandbox or a real bank.
+- **Verified**: tested against a fake Plaid API in the test suite, opened in Plaid Sandbox, and used to link a real bank in production on 2026-12-29.
 
 ### MX
 - **Coverage**: aggregation across US institutions, plus a **Rewards API** returning reward balances with unit type (points, miles, dollars) and balance type. This is the most concrete public option for reward balances.

@@ -30,7 +30,7 @@ As of 2026-11-14.
 
 | Item | Waiting on |
 | --- | --- |
-| Real account sync via Plaid | Code done. Needs Plaid keys in the deployment, a Sandbox check, then Plaid trial or production access for real banks |
+| Real account sync via Plaid | Live for the owner accounts in `PLAID_ALLOWED_EMAILS`. Opening it to all users needs Plaid full production approval and a paid plan |
 | Reward balance sync | Confirming real coverage with MX or Akoya under contract |
 | Automatic issuer offer retrieval or activation | No authorized channel exists today (see INTEGRATIONS.md) |
 | Importing fuermosi777/rewards | A license or written permission from its owner |
