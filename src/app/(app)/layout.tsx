@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { after } from "next/server";
 import { Suspense } from "react";
-import { LogOut } from "lucide-react";
+import { LogOut, Search } from "lucide-react";
 import { Brand } from "@/components/brand";
-import { Flash, NavLinks, type NavItem } from "@/components/client";
+import { Flash, MobileTabs, NavLinks, type NavItem } from "@/components/client";
+import { CommandBar, Kbd, SearchTrigger } from "@/components/command-bar";
 import { lazyTick } from "@/jobs/handlers";
 import { requireUser } from "@/lib/session";
 import { unreadCount } from "@/notifications/service";
@@ -31,7 +32,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <div className="lg:grid lg:min-h-screen lg:grid-cols-[248px_1fr]">
       <aside className="sticky top-0 hidden h-screen flex-col border-r border-line bg-surface lg:flex">
-        <Link href="/dashboard" className="px-5 pb-5 pt-6"><Brand /></Link>
+        <Link href="/dashboard" className="px-5 pb-4 pt-6"><Brand /></Link>
+        <SearchTrigger className="mx-3 mb-4 flex items-center gap-2 rounded-xl border border-line bg-surface-2 px-3 py-2 text-sm text-muted transition-colors hover:border-accent/40 hover:text-ink"><Search className="h-4 w-4" aria-hidden /><span className="flex-1 text-left">Search stores</span><Kbd /></SearchTrigger>
         <nav aria-label="Main" className="flex-1 space-y-1 overflow-y-auto px-3"><NavLinks items={items} orientation="side" /></nav>
         <div className="m-3 flex items-center gap-3 rounded-2xl bg-surface-2 p-3">
           <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-full font-bold text-white" style={{ background: "linear-gradient(135deg, #f28a5b, #c9482a)" }}>{initial}</span>
@@ -46,15 +48,19 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <header className="sticky top-0 z-20 border-b border-line bg-surface lg:hidden">
           <div className="flex items-center justify-between px-4 py-3">
             <Link href="/dashboard"><Brand /></Link>
-            <form action={logoutAction}><button className="text-[13px] text-muted underline underline-offset-2">Sign out</button></form>
+            <div className="flex items-center gap-1">
+              <SearchTrigger label="Find the best card" className="grid h-9 w-9 place-items-center rounded-xl text-muted hover:bg-accent-soft hover:text-ink"><Search className="h-[18px] w-[18px]" aria-hidden /></SearchTrigger>
+              <form action={logoutAction}><button aria-label="Sign out" className="grid h-9 w-9 place-items-center rounded-xl text-muted hover:bg-accent-soft hover:text-ink"><LogOut className="h-[18px] w-[18px]" /></button></form>
+            </div>
           </div>
-          <nav aria-label="Main" className="flex gap-1 overflow-x-auto px-3 pb-2.5"><NavLinks items={items} orientation="bar" /></nav>
         </header>
-        <main id="main" className="mx-auto max-w-6xl px-4 py-6 sm:px-8 lg:py-9">
+        <main id="main" className="mx-auto max-w-6xl px-4 pb-28 pt-6 sm:px-8 lg:py-9">
           <Suspense><Flash /></Suspense>
           {children}
         </main>
       </div>
+      <MobileTabs items={items} />
+      <CommandBar />
     </div>
   );
 }

@@ -19,6 +19,9 @@ As of 2026-11-14.
 - Catalog admin: source list with license status, import to review queue, diff and conflict review, card editor, version history
 - Data export (JSON) and account deletion; activity log
 - Health endpoint; CI workflow
+- ⌘K "which card?" bar (any page; read-only server action `quickBestCard`)
+- Reward capture and missed rewards (`domain/insights.ts`): each purchase on file re-priced on the card used vs. the best card held that day. Card rewards only; offers and caps are not counted. Shown only with 5+ purchases this year
+- Dashboard hero with year-to-date rewards, monthly sparkline, capture and credits-used rings; wallet card stack; offer logo tiles; phone tab bar; dark mode follows the system setting
 
 ## Simulated or sample (labeled in the UI)
 

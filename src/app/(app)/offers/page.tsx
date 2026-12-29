@@ -66,23 +66,26 @@ export default async function OffersPage({ searchParams }: { searchParams: Promi
           </form>
 
           {offers.length === 0 ? <Empty art="offers" title={all.length ? "No offers match these filters" : "No offers yet"}>{all.length ? "Try a different status or clear the filters." : "Add the offers you see in your issuer's app to track activation and expiry in one place."}</Empty> : (
-            <ul className="space-y-2">
+            <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {offers.map((o) => {
                 const left = o.expiresOn ? daysBetween(on, o.expiresOn) : null;
                 const open = o.state === "available" || o.state === "activated";
                 return (
-                  <li key={o.id} className={`card p-4 ${open ? "" : "opacity-75"}`}>
-                    <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div className="flex min-w-0 gap-3">
-                        <MerchantAvatar name={o.merchant} size="lg" />
-                        <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2"><h2 className="text-lg font-semibold">{o.merchant}</h2><Badge tone={TONE[o.state]}>{LABEL[o.state]}</Badge><SourceBadge source={o.source} />{o.favorite && <Badge tone="info">Favorite</Badge>}</div>
-                        <div className="mt-0.5 font-semibold text-good">{describeOfferReward(o)}</div>
+                  <li key={o.id} className={`card card-hover flex flex-col p-5 ${open ? "" : "opacity-75"}`}>
+                    <div className="flex flex-1 flex-col gap-4">
+                      <div className="min-w-0">
+                        <div className="flex items-start justify-between gap-2">
+                          <MerchantAvatar name={o.merchant} size="lg" />
+                          <div className="flex flex-wrap justify-end gap-1.5"><Badge tone={TONE[o.state]}>{LABEL[o.state]}</Badge><SourceBadge source={o.source} />{o.favorite && <Badge tone="info">Favorite</Badge>}</div>
+                        </div>
+                        <div className="mt-3 min-w-0">
+                        <h2 className="truncate text-[15px] font-semibold text-muted">{o.merchant}</h2>
+                        <div className="display mt-0.5 text-2xl font-bold leading-tight text-good">{describeOfferReward(o)}</div>
                         <div className="mt-1 text-[13px] text-muted">{[o.cardName, o.minSpendCents ? `min spend ${money0(o.minSpendCents)}` : null, o.expiresOn ? `${o.state === "expired" ? "expired" : "expires"} ${dateShort(o.expiresOn)}${open && left != null ? ` (${inDays(left)})` : ""}` : "no end date on file", o.usedOn ? `used ${dateShort(o.usedOn)}` : null].filter(Boolean).join(" · ")}</div>
                         {o.terms && <p className="mt-1 text-[13px] text-muted">{o.terms}</p>}
                         </div>
                       </div>
-                      <div className="flex flex-wrap items-center gap-2">
+                      <div className="mt-auto flex flex-wrap items-center gap-2">
                         {o.state === "available" && (o.source !== "manual" && canActivate.has(o.userCardId)
                           ? <form action={offerStatusAction}><input type="hidden" name="id" value={o.id} /><input type="hidden" name="via" value="provider" /><Back href={back} /><Submit className="btn btn-primary btn-sm" pendingText="Activating…">Activate{o.source === "sandbox" ? " (simulated)" : ""}</Submit></form>
                           : <form action={offerStatusAction}><input type="hidden" name="id" value={o.id} /><input type="hidden" name="status" value="activated" /><Back href={back} /><Submit className="btn btn-primary btn-sm">Mark activated</Submit></form>)}

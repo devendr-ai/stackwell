@@ -56,3 +56,21 @@ export function Donut({ slices, center, sub }: { slices: Slice[]; center: string
     </div>
   );
 }
+
+/** Small area chart of monthly values, newest on the right. The caller writes the key numbers out in text. */
+export function Sparkline({ values, label, className = "" }: { values: number[]; label: string; className?: string }) {
+  if (values.length < 2) return null;
+  const w = 320, h = 64, pad = 4;
+  const max = Math.max(...values, 1);
+  const pts = values.map((v, i) => [pad + (i * (w - pad * 2)) / (values.length - 1), h - pad - (v / max) * (h - pad * 2)] as const);
+  const line = pts.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
+  const [lx, ly] = pts[pts.length - 1];
+  return (
+    <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" role="img" aria-label={label} className={`h-16 w-full overflow-visible ${className}`}>
+      <defs><linearGradient id="spark-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#e8532f" stopOpacity="0.28" /><stop offset="1" stopColor="#e8532f" stopOpacity="0" /></linearGradient></defs>
+      <path d={`${line} L${lx},${h} L${pts[0][0]},${h} Z`} fill="url(#spark-fill)" />
+      <path d={line} fill="none" stroke="#e8532f" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+      <circle cx={lx} cy={ly} r="4" fill="#e8532f" stroke="var(--surface)" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+    </svg>
+  );
+}

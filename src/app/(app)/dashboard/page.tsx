@@ -1,12 +1,12 @@
 import Link from "next/link";
-import { ArrowRight, CalendarClock, CreditCard, Gift, Landmark, Percent, Plus, Sparkles, Tag, Wallet } from "lucide-react";
+import { ArrowRight, CalendarClock, CreditCard, Gift, Landmark, Percent, Plus, Sparkles, Tag, TrendingDown, Wallet } from "lucide-react";
 import { CardArt } from "@/components/card-art";
-import { CardFan } from "@/components/card-fan";
+import { SearchTrigger } from "@/components/command-bar";
+import { Celebrate, CountUp, Rings } from "@/components/motion";
 import { HeroArt } from "@/components/illustrations";
 import { Badge, Notice, Panel, Progress, SourceBadge, Stat } from "@/components/ui";
-import { CategoryIcon, categoryHue, Donut, MerchantAvatar } from "@/components/visuals";
+import { CategoryIcon, categoryHue, Donut, MerchantAvatar, Sparkline } from "@/components/visuals";
 import { categoryLabel } from "@/domain/categories";
-import { MERCHANTS } from "@/domain/merchants";
 import { addDays, daysBetween, today } from "@/domain/dates";
 import { recommend } from "@/domain/engine";
 import { listConnections } from "@/integrations/service";
@@ -14,6 +14,7 @@ import { rate } from "@/lib/describe";
 import { dateShort, inDays, money, money0, pct } from "@/lib/format";
 import { requireUser } from "@/lib/session";
 import { benefitsOverview, listTrackers } from "@/services/benefits";
+import { rewardInsights, MIN_PURCHASES } from "@/services/insights";
 import { describeOfferReward, listOffers } from "@/services/offers";
 import { engineInputs, listTransactions } from "@/services/wallet";
 
@@ -24,8 +25,8 @@ export default async function Dashboard() {
   const user = await requireUser();
   const on = today();
   const first = user.name.split(" ")[0];
-  const [{ wallet, cards, offers: engineOffers, preference }, offers, benefits, trackers, connections, txns] = await Promise.all([
-    engineInputs(user.id, on), listOffers(user.id, { state: "open" }), benefitsOverview(user.id, on), listTrackers(user.id, on), listConnections(user.id), listTransactions(user.id, { from: addDays(on, -29), to: on }),
+  const [{ wallet, cards, offers: engineOffers, preference }, offers, benefits, trackers, connections, txns, insights] = await Promise.all([
+    engineInputs(user.id, on), listOffers(user.id, { state: "open" }), benefitsOverview(user.id, on), listTrackers(user.id, on), listConnections(user.id), listTransactions(user.id, { from: addDays(on, -29), to: on }), rewardInsights(user.id, on),
   ]);
 
   if (wallet.length === 0) {
@@ -66,6 +67,19 @@ export default async function Dashboard() {
   const hasSim = wallet.some((w) => w.uc.dataSource === "sandbox");
   const byId = new Map(wallet.map((w) => [w.uc.id, w]));
 
+  // Hero: rewards earned this year from purchases on file; without purchases, fall back to balances or credits.
+  const year = on.slice(0, 4);
+  const hasEarned = insights.year.pricedCount > 0;
+  const heroCents = hasEarned ? insights.year.earnedCents : hasRewards ? rewardsValue : creditsLeft;
+  const heroLabel = hasEarned ? `Rewards earned in ${year}` : hasRewards ? "Rewards on hand" : "Credits left to use";
+  const thisMonth = insights.monthly.at(-1)?.earnedCents ?? 0;
+  const capture = insights.enough ? insights.year.capturePct : null;
+  const creditRows = benefits.filter((b) => !b.hidden && b.status.trackable && b.status.period && (b.status.amountCents ?? 0) > 0);
+  const creditAmount = creditRows.reduce((s, b) => s + (b.status.amountCents ?? 0), 0);
+  const creditsUsedPct = creditAmount ? (creditRows.reduce((s, b) => s + Math.min(b.status.usedCents, b.status.amountCents ?? 0), 0) / creditAmount) * 100 : null;
+  const missed = insights.recent.missed.slice(0, 5);
+  const missedTotal = insights.recent.missed.reduce((s, m) => s + m.missedCents, 0);
+
   const best = TOP_CATEGORIES.map((category) => ({ category, top: recommend(cards, { amountCents: 10000, category, date: on }, engineOffers, preference).best })).filter((b) => b.top);
   const spend = new Map<string, number>();
   for (const t of txns) if (t.amountCents > 0) spend.set(t.category, (spend.get(t.category) ?? 0) + t.amountCents);
@@ -77,21 +91,40 @@ export default async function Dashboard() {
 
   return (
     <>
-      <section className="hero overflow-hidden rounded-3xl p-6 sm:p-8">
-        <div className="grid items-center gap-6 lg:grid-cols-[1.25fr_1fr]">
-          <div>
+      <section className="hero rise overflow-hidden rounded-3xl p-6 sm:p-8">
+        <div className="grid items-center gap-6 lg:grid-cols-[1.35fr_1fr]">
+          <div className="min-w-0">
             <p className="text-ink/70">Good to see you, {first}</p>
-            <div className="mt-2 text-[13px] font-semibold uppercase tracking-wider text-ink/60">{hasRewards ? "Rewards on hand" : "Credits left to use"}</div>
-            <div className="num text-5xl font-bold">{hasRewards ? money0(rewardsValue) : money0(creditsLeft)}</div>
-            <p className="mt-1 text-ink/65">{hasRewards ? "estimated at your point valuations" : "across your cards this period"} · {active.length} active card{active.length === 1 ? "" : "s"}</p>
-            <form action="/recommend" className="mt-6 flex max-w-md gap-2">
-              <label className="sr-only" htmlFor="qm">Where are you shopping?</label>
-              <input id="qm" name="merchant" list="dash-merchants" placeholder="Where are you shopping?" className="input min-w-0 flex-1" />
-              <button className="btn btn-primary px-4"><Sparkles className="h-4 w-4" /> Best card</button>
-            </form>
+            <div className="mt-3 text-[13px] font-semibold uppercase tracking-wider text-ink/60">{heroLabel}</div>
+            <div className="display mt-0.5 text-6xl font-extrabold leading-none sm:text-7xl"><CountUp cents={heroCents} /></div>
+            <div className="mt-3 flex flex-wrap items-center gap-2 text-[14px] text-ink/65">
+              {hasEarned && thisMonth > 0 && <span className="rounded-full bg-good-soft px-2.5 py-0.5 font-semibold text-good">+{money0(thisMonth)} this month</span>}
+              <span>{hasEarned ? `from ${insights.year.pricedCount} purchase${insights.year.pricedCount === 1 ? "" : "s"} on file` : hasRewards ? "estimated at your point valuations" : "across your cards this period"} · {active.length} active card{active.length === 1 ? "" : "s"}</span>
+            </div>
+            {hasEarned && insights.monthly.some((m) => m.earnedCents > 0) && (
+              <Sparkline className="mt-4 max-w-md" values={insights.monthly.map((m) => m.earnedCents)} label={`Rewards earned per month for the last ${insights.monthly.length} months, ${money0(thisMonth)} this month`} />
+            )}
+            <SearchTrigger className="mt-5 flex w-full max-w-md items-center gap-2.5 rounded-2xl border border-line bg-surface px-4 py-3 text-left text-muted shadow-sm transition-colors hover:border-accent/50 hover:text-ink" />
           </div>
-          <Link href="/wallet" aria-label="Open wallet" className="block"><CardFan cards={active.slice(0, 3).map((w) => ({ id: w.uc.catalogCardId, name: w.card.name, issuer: w.card.issuerName, network: w.card.network, last4: w.uc.last4 }))} /></Link>
+
+          <div className="card flex flex-col items-center gap-5 p-5 sm:flex-row">
+            <div className="relative shrink-0">
+              <Rings outer={capture} inner={creditsUsedPct} />
+              <div className="absolute inset-0 grid place-items-center text-center"><span className="display num text-2xl font-bold">{capture == null ? "—" : `${capture.toFixed(0)}%`}</span></div>
+            </div>
+            <dl className="w-full min-w-0 space-y-3 text-sm sm:w-auto">
+              <div>
+                <dt className="flex items-center gap-1.5 font-semibold"><span aria-hidden className="h-2.5 w-2.5 rounded-full bg-[#e8532f]" /> Reward capture</dt>
+                <dd className="text-muted">{capture == null ? `Needs ${MIN_PURCHASES}+ purchases this year. ${insights.syncedCount ? "" : "Connect a bank to fill this in."}` : `${capture.toFixed(0)}% of what your wallet could have earned in ${year}`}</dd>
+              </div>
+              <div>
+                <dt className="flex items-center gap-1.5 font-semibold"><span aria-hidden className="h-2.5 w-2.5 rounded-full bg-[#f5a524]" /> Credits used</dt>
+                <dd className="text-muted">{creditsUsedPct == null ? "No trackable credits yet" : `${creditsUsedPct.toFixed(0)}% of this period's statement credits`}</dd>
+              </div>
+            </dl>
+          </div>
         </div>
+        {capture != null && capture >= 90 && <Celebrate storageKey={`sw-capture90-${on.slice(0, 7)}`} />}
       </section>
 
       <div className="mt-4 space-y-2">
@@ -103,12 +136,31 @@ export default async function Dashboard() {
         {hasSim && <Notice tone="warn">Some cards use <strong>simulated</strong> data from the sandbox bank. Totals include those values.</Notice>}
       </div>
 
-      <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mt-4 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <Stat icon={<Wallet className="h-4 w-4" />} label="Total balance" value={withLimit.length ? money0(totalBalance) : "—"} sub={withLimit.length ? `${withLimit.length} card${withLimit.length === 1 ? "" : "s"} with balances` : "No balances on file yet"} />
         <Stat icon={<Percent className="h-4 w-4" />} label="Utilization" value={util == null ? "—" : `${util.toFixed(0)}%`} tone={util != null && util > 30 ? "warn" : undefined} sub={util == null ? "Add a balance and limit" : `${money0(totalLimit - totalBalance)} available`} />
         <Stat icon={<Gift className="h-4 w-4" />} label="Credits to use" value={money0(creditsLeft)} tone={creditsLeft > 0 ? "good" : undefined} sub={`${credits.length} credit${credits.length === 1 ? "" : "s"} available now`} />
         <Stat icon={<Tag className="h-4 w-4" />} label="Open offers" value={offers.length} sub={`${offers.filter((o) => o.state === "activated").length} activated`} />
       </div>
+
+      {insights.enough && (
+        <Panel className="mt-6" title={<span className="flex items-center gap-2"><TrendingDown className="h-4 w-4 text-accent" /> Missed rewards, last 30 days</span>}
+          sub="Purchases where another card in your wallet would have earned more. Card rewards only; offers and caps are not counted."
+          actions={missedTotal > 0 ? <span className="num rounded-full bg-danger-soft px-2.5 py-0.5 text-sm font-semibold text-danger">−{money(missedTotal)}</span> : undefined}>
+          {missed.length === 0 ? <p className="text-sm text-good">You used your best card on every purchase in the last 30 days.</p> : (
+            <ul className="divide-y divide-line">{missed.map((m) => (
+              <li key={m.txnId} className="flex items-center gap-3 py-3">
+                <MerchantAvatar name={m.merchant} />
+                <div className="min-w-0 flex-1">
+                  <div className="truncate font-medium">{m.merchant} <span className="num font-normal text-muted">· {money(m.amountCents)}</span></div>
+                  <div className="truncate text-[13px] text-muted">Used {byId.get(m.usedCardId)?.displayName ?? m.usedCardName} ({money(m.earnedCents)}) · <span className="text-ink/80">{byId.get(m.bestCardId)?.displayName ?? m.bestCardName} would earn {money(m.bestCents)}</span></div>
+                </div>
+                <div className="num shrink-0 font-semibold text-danger">−{money(m.missedCents)}</div>
+              </li>))}
+            </ul>
+          )}
+        </Panel>
+      )}
 
       <Panel title="Your best card by category" sub="On a $100 purchase, with your valuations and activated offers." className="mt-6" actions={<Link href="/recommend" className="link text-sm">Check any store</Link>}>
         <ul className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-4">
@@ -176,7 +228,6 @@ export default async function Dashboard() {
           )}
         </div>
       </div>
-      <datalist id="dash-merchants">{MERCHANTS.map((m) => <option key={m.id} value={m.name} />)}</datalist>
     </>
   );
 }

@@ -78,11 +78,20 @@
   --color-info-soft: var(--info-soft);
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-display: var(--font-display-face), var(--font-geist-sans), ui-sans-serif, sans-serif;
 }
 
 html { color-scheme: light dark; }
 body { background: var(--bg); color: var(--ink); font-family: var(--font-sans); font-size: 15px; line-height: 1.5; }
 h1, h2, h3 { text-wrap: balance; letter-spacing: -0.01em; }
+h1, .display { font-family: var(--font-display); letter-spacing: -0.025em; }
+@keyframes fade-in { from { opacity: 0 } to { opacity: 1 } }
+@keyframes pop-in { from { opacity: 0; transform: translateY(10px) scale(.97) } to { opacity: 1; transform: none } }
+@keyframes flip { from { transform: rotateY(-100deg) scale(.9); opacity: .2 } to { transform: none; opacity: 1 } }
+@keyframes rise { from { opacity: 0; transform: translateY(12px) } to { opacity: 1; transform: none } }
+.flip-in > * { animation: flip .6s cubic-bezier(.2,.9,.3,1.15) both; }
+.rise { animation: rise .5s cubic-bezier(.2,.8,.2,1) both; }
+@media (prefers-reduced-motion: reduce) { .flip-in > *, .rise { animation: none; } }
 .num { font-variant-numeric: tabular-nums; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
 ::selection { background: var(--accent-soft); }

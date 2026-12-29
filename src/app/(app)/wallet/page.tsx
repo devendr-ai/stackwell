@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { BadgeDollarSign, Gauge, Plus, Receipt, Wallet } from "lucide-react";
+import { ArrowRight, BadgeDollarSign, Gauge, Plus, Receipt, Wallet } from "lucide-react";
+import { WalletStack } from "@/components/wallet-stack";
 import { CardArt } from "@/components/card-art";
 import { Badge, Empty, Notice, PageHeader, SourceBadge, Stat } from "@/components/ui";
 import { nextRenewal } from "@/domain/benefits";
@@ -27,7 +28,7 @@ export default async function WalletPage() {
   return (
     <>
       <PageHeader icon={<Wallet />} title="Wallet" sub={`${active.length} active card${active.length === 1 ? "" : "s"}. Every value shows where it came from.`} actions={<><Link href="/accounts/add" className="btn btn-primary"><Plus className="h-4 w-4" /> Add card</Link></>} />
-      <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <Stat icon={<Wallet className="h-4 w-4" />} label="Balance" value={withBal.length ? money0(balance) : "—"} sub={missing ? `${missing} card${missing === 1 ? "" : "s"} without a balance` : "all active cards"} />
         <Stat icon={<BadgeDollarSign className="h-4 w-4" />} label="Available credit" value={limit ? money0(limit - balance) : "—"} sub={limit ? `of ${money0(limit)} total limit` : "No limits on file"} />
         <Stat icon={<Gauge className="h-4 w-4" />} label="Utilization" value={limit ? `${((balance / limit) * 100).toFixed(0)}%` : "—"} tone={limit && balance / limit > 0.3 ? "warn" : undefined} sub="balance ÷ limit" />
@@ -35,30 +36,34 @@ export default async function WalletPage() {
       </div>
       {wallet.some((w) => w.card.verification === "unverified" && !w.isCustom) && <div className="mb-5"><Notice tone="info">Card terms come from Stackwell&apos;s sample catalog and are not yet verified against current issuer terms. Confirm rates and credits with your issuer.</Notice></div>}
 
-      <ul className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-        {wallet.map((w) => {
-          const { uc } = w;
-          const util = uc.creditLimitCents && uc.balanceCents != null ? (uc.balanceCents / uc.creditLimitCents) * 100 : null;
-          return (
-            <li key={uc.id} className={`card flex flex-col p-5 transition-transform hover:-translate-y-0.5 ${uc.isActive ? "" : "opacity-65"}`}>
-              <Link href={`/wallet/${uc.id}`} aria-label={`Open ${w.displayName}`}><CardArt id={uc.catalogCardId} name={w.card.name} issuer={w.card.issuerName} network={w.card.network} last4={uc.last4} size="fluid" /></Link>
-              <div className="mt-4 flex flex-wrap items-center gap-2">
-                <Link href={`/wallet/${uc.id}`} className="min-w-0 flex-1 truncate text-lg font-semibold hover:underline">{w.displayName}</Link>
+      <WalletStack cards={wallet.map((w) => {
+        const { uc } = w;
+        const util = uc.creditLimitCents && uc.balanceCents != null ? (uc.balanceCents / uc.creditLimitCents) * 100 : null;
+        const renew = (w.card.annualFeeCents ?? 1) > 0 ? nextRenewal(uc.feeRenewsOn, uc.openedOn, on) : null;
+        return {
+          id: uc.id,
+          label: `${w.displayName}${uc.last4 ? ` ending ${uc.last4}` : ""}`,
+          art: <div className={uc.isActive ? "" : "opacity-60 grayscale"}><CardArt id={uc.catalogCardId} name={w.card.name} issuer={w.card.issuerName} network={w.card.network} last4={uc.last4} size="fluid" /></div>,
+          details: (
+            <div className="card p-6">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="display min-w-0 flex-1 text-2xl font-bold">{w.displayName}</h2>
                 {!uc.isActive && <Badge>Inactive</Badge>}
                 <SourceBadge source={uc.dataSource} />
               </div>
-              <div className="text-[13px] text-muted">{w.program.name} · {feeLabel(w.card.annualFeeCents)}{(() => { const r = (w.card.annualFeeCents ?? 1) > 0 ? nextRenewal(uc.feeRenewsOn, uc.openedOn, on) : null; return r ? ` · renews ${dateShort(r)}` : ""; })()}</div>
-              <dl className="mt-4 grid grid-cols-3 gap-3 border-t border-line pt-4 text-sm">
-                <div><dt className="text-[11.5px] uppercase tracking-wide text-muted">Balance</dt><dd className="num font-semibold">{money(uc.balanceCents)}</dd></div>
-                <div><dt className="text-[11.5px] uppercase tracking-wide text-muted">Due</dt><dd className="font-semibold">{uc.dueDate ? inDays(daysBetween(on, uc.dueDate)) : "—"}</dd></div>
-                <div><dt className="text-[11.5px] uppercase tracking-wide text-muted">Rewards</dt><dd className="num font-semibold">{uc.rewardBalance == null ? "—" : w.program.kind === "cash" ? money(uc.rewardBalance) : num(uc.rewardBalance)}</dd></div>
+              <div className="mt-1 text-sm text-muted">{w.card.issuerName} · {w.program.name} · {feeLabel(w.card.annualFeeCents)}{renew ? ` · renews ${dateShort(renew)}` : ""}</div>
+              <dl className="mt-5 grid grid-cols-3 gap-4 border-t border-line pt-5">
+                <div><dt className="text-[11.5px] uppercase tracking-wide text-muted">Balance</dt><dd className="display num text-xl font-bold">{money(uc.balanceCents)}</dd></div>
+                <div><dt className="text-[11.5px] uppercase tracking-wide text-muted">Due</dt><dd className="display text-xl font-bold">{uc.dueDate ? inDays(daysBetween(on, uc.dueDate)) : "—"}</dd></div>
+                <div><dt className="text-[11.5px] uppercase tracking-wide text-muted">Rewards</dt><dd className="display num text-xl font-bold">{uc.rewardBalance == null ? "—" : w.program.kind === "cash" ? money(uc.rewardBalance) : num(uc.rewardBalance)}</dd></div>
               </dl>
-              {util != null && <div className="mt-3"><div className="mb-1 flex justify-between text-[12px] text-muted"><span>{util.toFixed(0)}% used</span><span className="num">{money0(uc.creditLimitCents! - uc.balanceCents!)} available</span></div><div className="h-1.5 overflow-hidden rounded-full bg-surface-2"><div className={`h-full rounded-full ${util > 30 ? "bg-warn" : "bg-good"}`} style={{ width: `${Math.min(100, util)}%` }} /></div></div>}
-              <p className="mt-3 text-[12px] text-muted">{uc.dataSource === "manual" ? (uc.snapshotUpdatedAt ? `Entered manually · updated ${ago(uc.snapshotUpdatedAt)}` : "No account details yet") : `Synced ${ago(uc.lastSyncedAt)}${uc.dataSource === "sandbox" ? " · simulated" : ""}`}</p>
-            </li>
-          );
-        })}
-      </ul>
+              {util != null && <div className="mt-5"><div className="mb-1 flex justify-between text-[12px] text-muted"><span>{util.toFixed(0)}% used</span><span className="num">{money0(uc.creditLimitCents! - uc.balanceCents!)} available of {money0(uc.creditLimitCents)}</span></div><div className="h-2 overflow-hidden rounded-full bg-surface-2"><div className={`h-full rounded-full ${util > 30 ? "bg-warn" : "bg-good"}`} style={{ width: `${Math.min(100, util)}%` }} /></div></div>}
+              <p className="mt-4 text-[12px] text-muted">{uc.dataSource === "manual" ? (uc.snapshotUpdatedAt ? `Entered manually · updated ${ago(uc.snapshotUpdatedAt)}` : "No account details yet") : `Synced ${ago(uc.lastSyncedAt)}${uc.dataSource === "sandbox" ? " · simulated" : ""}`}</p>
+              <Link href={`/wallet/${uc.id}`} className="btn btn-primary mt-5">Open card <ArrowRight className="h-4 w-4" /></Link>
+            </div>
+          ),
+        };
+      })} />
     </>
   );
 }
