@@ -18,7 +18,7 @@ import { changePassword, deleteAccount, revokeAllSessions, updateSettings } from
 import { inferSpendingProfile } from "@/services/analytics";
 import { addExtraBenefit, createTracker, deleteBenefitUsage, deleteTracker, logBenefitUsage, removeExtraBenefit, setBenefitState, updateTracker } from "@/services/benefits";
 import { createOffer, deleteOffer, setOfferStatus, updateOfferFlags } from "@/services/offers";
-import { identifyCard, addCatalogCard, addCustomCard, addManualTransaction, deleteManualTransaction, removeCard, setRuleSelection, updateCardDetails, updateManualSnapshot } from "@/services/wallet";
+import { identifyCard, mergeLinkedCard, addCatalogCard, addCustomCard, addManualTransaction, deleteManualTransaction, removeCard, setRuleSelection, updateCardDetails, updateManualSnapshot } from "@/services/wallet";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "");
 const on = (f: FormData, k: string) => f.get(k) === "on" || f.get(k) === "true";
@@ -77,6 +77,15 @@ export async function identifyCardAction(f: FormData) {
 }
 
 /** Remove one or more cards and return to the page the request came from (Accounts tiles). */
+export async function mergeCardAction(f: FormData) {
+  const id = str(f, "id");
+  await act(f, `/wallet/${id}`, async (u) => {
+    const into = str(f, "manualId");
+    await mergeLinkedCard(u.id, id, into);
+    return { to: `/wallet/${into}`, msg: "Merged. This card now syncs from your bank and keeps its earlier history." };
+  });
+}
+
 export async function removeCardsAction(f: FormData) {
   await act(f, "/accounts", async (u) => {
     const ids = [...new Set(f.getAll("id").map(String))].slice(0, 50);

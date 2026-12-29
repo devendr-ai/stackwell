@@ -5,7 +5,8 @@ import { getDb, schema } from "@/db";
 import { loadCards } from "@/catalog/service";
 import { completePlaidLink, completePlaidUpdate, listConnections, matchCatalogCard, plaidLinkToken, revokeConnection, syncConnection, syncNow } from "@/integrations/service";
 import { signUp } from "@/services/accounts";
-import { addCatalogCard, getWallet, identifyCard } from "@/services/wallet";
+import { addCatalogCard, getWallet, identifyCard, mergeLinkedCard, updateCardDetails } from "@/services/wallet";
+import { logBenefitUsage, setBenefitState } from "@/services/benefits";
 import { decrypt } from "@/lib/crypto";
 
 const s = schema;
@@ -157,6 +158,39 @@ describe("Plaid integration", () => {
     expect(await syncConnection(r.connectionId, "scheduled")).toMatchObject({ ok: true });
     const csp = (await getWallet(u.id)).find((w) => w.uc.externalAccountId === "acc-csp")!;
     expect(csp.uc.balanceCents).toBe(41050);
+  });
+
+  it("merges a synced duplicate into the card added by hand, keeping its history", async () => {
+    const u = await signUp({ email: "owner5@plaid.test", name: "O5", password: "correct horse battery" });
+    process.env.PLAID_ALLOWED_EMAILS = "owner5@plaid.test";
+    // Added by hand without last 4, so Plaid cannot match it and adds a second copy.
+    const manual = await addCatalogCard(u.id, "chase-sapphire-preferred", { openedOn: "2023-05-01" });
+    await setBenefitState(u.id, manual.id, "hotel-credit", { enrolled: true });
+    await logBenefitUsage(u.id, manual.id, "hotel-credit", { usedOn: "2026-12-01", amountCents: 4000 });
+    const r = await completePlaidLink(u, "public-5", ["accounts", "balances", "transactions"]);
+    const synced = (await getWallet(u.id)).find((w) => w.uc.externalAccountId === "acc-csp")!;
+    expect(synced.uc.id).not.toBe(manual.id);
+
+    const other = await signUp({ email: "other5@plaid.test", name: "X", password: "correct horse battery" });
+    await expect(mergeLinkedCard(other.id, synced.uc.id, manual.id)).rejects.toThrow(/not found/i);
+    await expect(mergeLinkedCard(u.id, manual.id, synced.uc.id)).rejects.toThrow(/synced from a bank/);
+    const amexLinked = (await getWallet(u.id)).find((w) => w.uc.externalAccountId === "acc-amex")!;
+    await expect(mergeLinkedCard(u.id, synced.uc.id, amexLinked.uc.id)).rejects.toThrow(/already synced/);
+
+    await mergeLinkedCard(u.id, synced.uc.id, manual.id);
+    const wallet = await getWallet(u.id);
+    expect(wallet.some((w) => w.uc.id === synced.uc.id)).toBe(false);
+    const merged = wallet.find((w) => w.uc.id === manual.id)!;
+    expect(merged.uc).toMatchObject({ connectionId: r.connectionId, externalAccountId: "acc-csp", dataSource: "provider", last4: "2222", openedOn: "2023-05-01", balanceCents: 41050, dueDate: "2027-01-12" });
+    const db = await getDb();
+    expect((await db.select().from(s.transactions).where(eq(s.transactions.userId, u.id))).filter((t) => t.userCardId === manual.id).map((t) => t.externalId)).toEqual(["t1"]);
+    expect(await db.select().from(s.benefitUsage).where(eq(s.benefitUsage.userCardId, manual.id))).toHaveLength(1);
+
+    // Later syncs update the merged card, and manual edits stay blocked for synced cards.
+    syncPages.c2 = syncPages.c3;
+    expect(await syncConnection(r.connectionId, "manual")).toMatchObject({ ok: true });
+    expect((await getWallet(u.id)).find((w) => w.uc.id === manual.id)!.uc.lastSyncedAt).toBeInstanceOf(Date);
+    await updateCardDetails(u.id, manual.id, { nickname: "My CSP" });
   });
 
   it("revokes at Plaid and destroys the token", async () => {

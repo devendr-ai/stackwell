@@ -12,8 +12,8 @@ import { NotFoundError } from "@/lib/errors";
 import { ago, dateShort, inDays, money, money0, num } from "@/lib/format";
 import { requireUser } from "@/lib/session";
 import { cardBenefits } from "@/services/benefits";
-import { getWalletItem, listTransactions } from "@/services/wallet";
-import { identifyCardAction, addTxnAction, correctionAction, deleteTxnAction, removeCardAction, selectionAction, snapshotAction, toggleActiveAction, updateCardAction } from "../../actions";
+import { getWallet, getWalletItem, listTransactions } from "@/services/wallet";
+import { identifyCardAction, mergeCardAction, addTxnAction, correctionAction, deleteTxnAction, removeCardAction, selectionAction, snapshotAction, toggleActiveAction, updateCardAction } from "../../actions";
 
 export const metadata = { title: "Card" };
 const cents = (c: number | null) => (c == null ? "" : (c / 100).toFixed(2));
@@ -27,6 +27,18 @@ export default async function CardPage({ params }: { params: Promise<{ id: strin
   const quarter = quarterOf(on);
   const back = `/wallet/${uc.id}`;
   const needsType = item.isCustom && !!uc.connectionId;
+  const mergeTargets = uc.connectionId ? (await getWallet(user.id)).filter((w) => !w.uc.connectionId && w.uc.id !== uc.id) : [];
+  const mergeForm = mergeTargets.length > 0 && (
+    <form action={mergeCardAction} className="mt-2 flex flex-wrap gap-2">
+      <input type="hidden" name="id" value={uc.id} />
+      <label className="sr-only" htmlFor="merge">Card added by hand</label>
+      <select id="merge" name="manualId" className="input max-w-sm" required defaultValue="">
+        <option value="" disabled>Choose the card you added by hand</option>
+        {mergeTargets.map((w) => <option key={w.uc.id} value={w.uc.id}>{w.displayName}{w.uc.last4 ? ` ·${w.uc.last4}` : ""}</option>)}
+      </select>
+      <Submit className="btn btn-secondary" confirm="Merge into the card you chose? This synced copy will be removed and the bank link moves to that card.">Merge</Submit>
+    </form>
+  );
   const [txns, revisions, catalog] = await Promise.all([listTransactions(user.id, { userCardId: uc.id, limit: 15 }), item.isCustom ? [] : cardRevisions(card.id), needsType ? searchCatalog("", 500) : []]);
   const anniversary = nextAnniversary(uc.openedOn, on);
   const benefits = cardBenefits(item);
@@ -57,7 +69,8 @@ export default async function CardPage({ params }: { params: Promise<{ id: strin
             </select>
             <Submit className="btn btn-primary">Set card</Submit>
           </form>
-          <p className="mt-1 text-[12.5px]">Not listed? Leave it, and edit its rates as a custom card later.</p>
+          {mergeForm && <><p className="mt-3 font-medium">Or, already added this card by hand?</p><p className="text-[13px]">Merge into it to keep its open date, credits, and history.</p>{mergeForm}</>}
+          <p className="mt-2 text-[12.5px]">Not listed? Leave it, and edit its rates as a custom card later.</p>
         </Notice></div>
       )}
       {card.verification === "unverified" && !item.isCustom && <div className="mb-4"><Notice tone="warn" title="Unverified sample terms">These terms come from Stackwell&apos;s starter catalog and have never been reviewed against the issuer&apos;s current terms. Treat rates, fees, and credits as a starting point and confirm them with your issuer.</Notice></div>}
@@ -227,6 +240,13 @@ export default async function CardPage({ params }: { params: Promise<{ id: strin
               </>
             )}
           </Panel>
+
+          {!needsType && mergeForm && (
+            <Panel title="Duplicate of a card you added by hand?">
+              <p className="text-sm text-muted">Merge this synced card into it. That card keeps its open date, credits, and history, and starts syncing from your bank. This synced copy is removed.</p>
+              {mergeForm}
+            </Panel>
+          )}
 
           <Panel title="Remove card">
             <p className="mb-3 text-sm text-muted">Removes this card and its offers, transactions, and benefit history from Stackwell. To keep the history, mark it inactive instead.</p>

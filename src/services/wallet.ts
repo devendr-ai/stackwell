@@ -119,6 +119,31 @@ export async function identifyCard(userId: string, id: string, catalogCardId: st
   await audit({ userId, actor: "user", action: "wallet.card_identified", entity: "user_card", entityId: id, meta: { catalogCardId } });
 }
 
+/**
+ * Merge a bank-synced card into a card the user added by hand, when both are the same physical card.
+ * The manual card keeps its identity, open date, and history; it takes over the bank link, the account
+ * snapshot, and the synced transactions and offers. The synced duplicate is then deleted.
+ */
+export async function mergeLinkedCard(userId: string, linkedId: string, manualId: string) {
+  if (linkedId === manualId) throw new UserError("Choose a different card to merge into.");
+  const linked = await ownedCard(userId, linkedId);
+  const manual = await ownedCard(userId, manualId);
+  if (!linked.connectionId || !linked.externalAccountId) throw new UserError("Only a card synced from a bank can be merged.");
+  if (manual.connectionId) throw new UserError("That card is already synced from a bank. Choose a card you added by hand.");
+  const db = await getDb();
+  await db.transaction(async (tx) => {
+    await tx.update(s.userCards).set({
+      connectionId: linked.connectionId, externalAccountId: linked.externalAccountId, dataSource: linked.dataSource, last4: manual.last4 ?? linked.last4,
+      creditLimitCents: linked.creditLimitCents, balanceCents: linked.balanceCents, statementBalanceCents: linked.statementBalanceCents, minimumPaymentCents: linked.minimumPaymentCents,
+      dueDate: linked.dueDate, autopay: linked.autopay === "unknown" ? manual.autopay : linked.autopay, rewardBalance: linked.rewardBalance ?? manual.rewardBalance,
+      lastSyncedAt: linked.lastSyncedAt, snapshotUpdatedAt: linked.snapshotUpdatedAt,
+    }).where(eq(s.userCards.id, manualId));
+    for (const t of [s.transactions, s.offers, s.benefitUsage, s.spendTrackers]) await tx.update(t).set({ userCardId: manualId }).where(eq(t.userCardId, linkedId));
+    await tx.delete(s.userCards).where(eq(s.userCards.id, linkedId));
+  });
+  await audit({ userId, actor: "user", action: "wallet.cards_merged", entity: "user_card", entityId: manualId, meta: { mergedFrom: linkedId } });
+}
+
 export async function updateCardDetails(userId: string, id: string, d: CardDetailsInput & { isActive?: boolean; closedOn?: string | null }) {
   await ownedCard(userId, id);
   assertNoCardNumber({ Nickname: d.nickname });
