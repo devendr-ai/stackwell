@@ -1,12 +1,15 @@
 import { Settings } from "lucide-react";
 import { desc, eq } from "drizzle-orm";
 import { Submit } from "@/components/client";
+import { CreateExtensionToken } from "@/components/extension-token";
 import { Field, Notice, PageHeader, Panel } from "@/components/ui";
 import { loadPrograms } from "@/catalog/service";
 import { getDb, schema } from "@/db";
 import { dateTime } from "@/lib/format";
 import { requireUser } from "@/lib/session";
 import { getSettings } from "@/services/accounts";
+import { listExtensionTokens } from "@/services/browser-offers";
+import { revokeTokenAction } from "../extension-actions";
 import { deleteAccountAction, notificationPrefsAction, passwordAction, preferenceAction, signOutAllAction, valuationsAction } from "../actions";
 
 export const metadata = { title: "Settings" };
@@ -16,7 +19,7 @@ const ACTION_LABEL = (a: string) => a.replace(/[._]/g, " ");
 export default async function SettingsPage() {
   const user = await requireUser();
   const db = await getDb();
-  const [settings, programs, auditRows] = await Promise.all([getSettings(user.id), loadPrograms(), db.select().from(schema.auditLog).where(eq(schema.auditLog.userId, user.id)).orderBy(desc(schema.auditLog.createdAt)).limit(40)]);
+  const [settings, programs, tokens, auditRows] = await Promise.all([getSettings(user.id), loadPrograms(), listExtensionTokens(user.id), db.select().from(schema.auditLog).where(eq(schema.auditLog.userId, user.id)).orderBy(desc(schema.auditLog.createdAt)).limit(40)]);
   const hasPassword = !!user.passwordHash;
   const n = settings.notifications;
   const p = settings.preference;
@@ -63,6 +66,25 @@ export default async function SettingsPage() {
             </div>
             <Submit className="btn btn-secondary">Save notification settings</Submit>
           </form>
+        </Panel>
+
+        <Panel id="extension" title="Browser extension: card offers" sub="Stackwell Offer Sync reads the offers on your bank's offers page while you are signed in and updates your list here. Read-only: it never clicks or changes anything at your bank and never sees your bank password.">
+          <ol className="list-decimal space-y-1.5 pl-5 text-sm">
+            <li><a className="link" href="/stackwell-offer-sync.zip" download>Download the extension</a> and unzip it.</li>
+            <li>In Chrome, open <code>chrome://extensions</code>, turn on <strong>Developer mode</strong>, click <strong>Load unpacked</strong>, and choose the unzipped folder.</li>
+            <li>Create a token below, then click the Stackwell icon in Chrome&apos;s toolbar and paste it.</li>
+            <li>Open your card&apos;s offers page at American Express, Chase, Citi, or Capital One. Offers appear under Offers in Stackwell within seconds.</li>
+          </ol>
+          <div className="mt-4"><CreateExtensionToken /></div>
+          {tokens.length > 0 && (
+            <ul className="mt-4 divide-y divide-line rounded-xl border border-line text-sm">{tokens.map((t) => (
+              <li key={t.id} className="flex items-center gap-3 px-3 py-2.5">
+                <span className="min-w-0 flex-1"><span className="block font-medium">{t.label}</span><span className="block text-[12.5px] text-muted">Created {dateTime(t.createdAt)} · {t.lastUsedAt ? `last used ${dateTime(t.lastUsedAt)}` : "not used yet"}</span></span>
+                <form action={revokeTokenAction}><input type="hidden" name="id" value={t.id} /><Submit className="btn btn-danger btn-sm" confirm="Revoke this token? The extension using it will stop syncing.">Revoke</Submit></form>
+              </li>))}
+            </ul>
+          )}
+          <p className="hint mt-3">Tokens can only send offers. They cannot read your account or change anything else. Stackwell stores only a fingerprint of each token.</p>
         </Panel>
 
         <Panel id="security" title="Security">

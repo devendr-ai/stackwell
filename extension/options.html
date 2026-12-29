@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Stackwell Offer Sync</title>
+<style>
+  body{font:15px/1.5 -apple-system,system-ui,sans-serif;color:#2b1a13;background:#fdf6f0;margin:0;padding:32px}
+  main{max-width:520px;margin:auto;background:#fff;border:1px solid #f0dfd3;border-radius:18px;padding:24px}
+  h1{font-size:20px;margin:0 0 4px}p{color:#76615a;margin:4px 0 16px}label{display:block;font-weight:600;margin-top:14px}
+  input,select{width:100%;box-sizing:border-box;font:inherit;padding:8px 10px;border:1px solid #f0dfd3;border-radius:10px;margin-top:4px}
+  button{margin-top:18px;font:inherit;font-weight:600;background:#e8532f;color:#fff;border:0;border-radius:10px;padding:9px 16px;cursor:pointer}
+  .row{display:flex;gap:8px;align-items:center;margin-top:14px}.row input{width:auto;margin:0}.st{margin-top:12px;font-size:14px}
+  ul{color:#76615a;font-size:14px;padding-left:18px}
+</style></head>
+<body><main>
+  <h1>Stackwell Offer Sync</h1>
+  <p>Open your card's offers page while signed in to your bank. This extension reads the offers you see and updates your list in Stackwell. It never clicks or changes anything at your bank and never sees your bank password.</p>
+  <label for="base">Stackwell address</label>
+  <select id="base"><option value="https://stackwell-delta.vercel.app">stackwell-delta.vercel.app</option><option value="http://localhost:3100">localhost:3100 (development)</option></select>
+  <label for="token">Extension token</label>
+  <input id="token" type="password" autocomplete="off" placeholder="swx_… from Stackwell → Settings → Browser extension">
+  <div class="row"><input id="auto" type="checkbox"><label for="auto" style="margin:0;font-weight:400">Sync automatically when I open an offers page</label></div>
+  <button id="save">Save and test</button>
+  <div class="st" id="status" role="status"></div>
+  <p style="margin-top:18px">Supported pages:</p>
+  <ul><li>American Express: Offers</li><li>Chase: Chase Offers on your card's page</li><li>Citi: Merchant Offers</li><li>Capital One: Offers</li></ul>
+</main><script src="options.js"></script></body></html>

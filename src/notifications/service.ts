@@ -5,11 +5,14 @@ import type { NotificationPrefs } from "@/db/schema";
 import { daysBetween, today } from "@/domain/dates";
 import { getSettings } from "@/services/accounts";
 import { benefitsOverview, listTrackers, renewals } from "@/services/benefits";
+import { offerSyncStatus, REFRESH_DAYS } from "@/services/browser-offers";
 import { listOffers } from "@/services/offers";
 import { getWallet } from "@/services/wallet";
 import { emailTransport } from "./email";
 
 const s = schema;
+/** Monday of the ISO week containing `on`, used to send weekly reminders at most once a week. */
+const weekOf = (on: string) => { const d = new Date(`${on}T00:00:00Z`); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return d.toISOString().slice(0, 10); };
 type Category = keyof NotificationPrefs["categories"];
 export interface NewNotification { category: Category; title: string; body: string; link?: string; dedupeKey: string }
 
@@ -47,6 +50,17 @@ export async function scanReminders(userId: string, on = today()): Promise<numbe
       const left = daysBetween(on, o.expiresOn);
       if (left < 0 || left > (o.reminderDays ?? prefs.offerLeadDays)) continue;
       await add({ category: "offers", title: `${o.merchant} offer expires ${inDays(left)}`, body: `${o.state === "activated" ? "Activated" : "Not yet activated"} on ${o.cardName}. Expires ${o.expiresOn}.`, link: "/offers", dedupeKey: `offer-exp:${o.id}:${o.expiresOn}` });
+    }
+    // Weekly nudge to refresh offers from the banks, only for people who set up the browser extension.
+    const sync = await offerSyncStatus(userId, new Date(`${on}T12:00:00Z`));
+    const stale = sync.hasToken ? sync.cards.filter((c) => c.stale) : [];
+    if (stale.length) {
+      const names = stale.map((c) => `${c.name}${c.last4 ? ` ••${c.last4}` : ""}`);
+      await add({
+        category: "offers", title: `Refresh your card offers (${stale.length} card${stale.length === 1 ? "" : "s"})`,
+        body: `${names.slice(0, 4).join(", ")}${names.length > 4 ? ` and ${names.length - 4} more` : ""} not synced in over ${REFRESH_DAYS} days. Open each card's offers page at your bank while signed in; the Stackwell extension updates your list.`,
+        link: "/offers", dedupeKey: `offer-refresh:${weekOf(on)}`,
+      });
     }
   }
   if (prefs.categories.benefits) {

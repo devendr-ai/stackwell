@@ -95,3 +95,16 @@ In-app notifications are live. Email uses a transport interface: `log` (default,
 - https://platform.cardlytics.com/advertisers/docs/api-overview
 - https://www.cozen.com/news-resources/publications/2026/section-1033-compliance-date-open-banking-rule-enjoined-and-under-reconsideration
 - https://openbankingtracker.com/guides/section-1033-status
+
+
+## Card offers: Stackwell Offer Sync browser extension
+
+Issuers do not publish card-linked offers (Amex Offers, Chase Offers, Citi Merchant Offers, Capital One Offers) through any API, and Plaid does not carry them. Stackwell reads them from the issuer's own offers page in the user's signed-in browser.
+
+- **Code:** `extension/` (Chrome, Manifest V3). Packaged to `public/stackwell-offer-sync.zip` with `npm run build:extension`. Install via `chrome://extensions` → Developer mode → Load unpacked.
+- **Read-only:** the content script never clicks, types or submits on the bank's page. It finds offer tiles (reward wording plus an expiry or an add/added control) and sends each tile's visible text, whether it shows as added, and the card's last 4 digits. It sends no page HTML, balances or account numbers, and drops any text that looks like a full card number.
+- **Parsing is server-side** (`src/domain/offer-text.ts`), so wording fixes ship without updating the extension. Tiles without a readable reward are skipped, never guessed.
+- **Auth:** per-user extension tokens (`swx_…`) created in Settings → Browser extension, shown once, stored as SHA-256 hashes (`extension_tokens`), revocable, up to 5. They can only call `POST /api/extension/offers` and `GET /api/extension/ping`. Rate limited to 120 syncs an hour.
+- **Sync rules** (`src/services/browser-offers.ts`): the card is chosen by last 4, else the only active card from that issuer, else the extension asks the user once and remembers. The bank's page decides added / not added; offers the user marked used stay used. Offers not seen for 21 days and never added are removed.
+- **Reminder:** extension users get one notification a week while any supported card has not synced in 7 days.
+- **Supported pages:** American Express (Offers), Chase (Chase Offers on the card page), Citi (Merchant Offers), Capital One (Offers). Issuer page layouts change; the tile finder is heuristic and has been tested only against a mock page, not live issuer pages.

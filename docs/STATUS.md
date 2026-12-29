@@ -21,6 +21,7 @@ As of 2026-11-14.
 - Health endpoint; CI workflow
 - ⌘K "which card?" bar (any page; read-only server action `quickBestCard`)
 - Missed rewards page (`/missed-rewards`, `domain/insights.ts`): each purchase re-priced on the card used vs. every card held that day, with a hover breakdown. Card fees and interest are set aside; refunds and reversals are netted against the matching purchase (same card and merchant, within 120 days); bookings in a card's own travel portal are priced at the portal rate and not compared. Card rewards only; offers and caps are not counted. Shown only with 5+ purchases
+- Card offers from banks via the read-only Stackwell Offer Sync browser extension, with per-card sync status and a weekly refresh reminder (see INTEGRATIONS.md). Not yet tried on live issuer pages
 - Dashboard hero with year-to-date rewards, monthly sparkline, capture and credits-used rings; wallet card stack; offer logo tiles; phone tab bar; dark mode follows the system setting
 
 ## Simulated or sample (labeled in the UI)

@@ -13,7 +13,8 @@
     "db:migrate": "tsx --conditions=react-server scripts/migrate.ts",
     "seed": "tsx --conditions=react-server scripts/seed-demo.ts",
     "worker": "tsx --conditions=react-server scripts/worker.ts",
-    "vercel-build": "tsx --conditions=react-server scripts/migrate.ts && next build"
+    "vercel-build": "tsx --conditions=react-server scripts/migrate.ts && next build",
+    "build:extension": "rm -f public/stackwell-offer-sync.zip && cd extension && zip -qr ../public/stackwell-offer-sync.zip . -x '.*'"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.16",

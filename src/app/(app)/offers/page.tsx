@@ -1,11 +1,13 @@
-import { Tag } from "lucide-react";
+import { ExternalLink, RefreshCw, Tag } from "lucide-react";
 import Link from "next/link";
 import { Submit } from "@/components/client";
 import { Back, Badge, Empty, Field, Notice, PageHeader, SourceBadge } from "@/components/ui";
 import { MerchantAvatar } from "@/components/visuals";
 import { daysBetween, today } from "@/domain/dates";
 import { listConnections } from "@/integrations/service";
-import { dateShort, inDays, money0 } from "@/lib/format";
+import { ISSUERS, issuerIdOf } from "@/domain/offer-text";
+import { ago, dateShort, inDays, money0 } from "@/lib/format";
+import { offerSyncStatus } from "@/services/browser-offers";
 import { requireUser } from "@/lib/session";
 import { describeOfferReward, listOffers, type OfferState } from "@/services/offers";
 import { getWallet } from "@/services/wallet";
@@ -15,24 +17,47 @@ export const metadata = { title: "Offers" };
 type SP = { q?: string; card?: string; state?: string; fav?: string; add?: string };
 const STATES: [string, string][] = [["open", "Open"], ["available", "Not activated"], ["activated", "Activated"], ["used", "Used"], ["expired", "Expired"], ["all", "All"]];
 const TONE: Record<OfferState, "good" | "warn" | "neutral" | "danger"> = { activated: "good", available: "warn", used: "neutral", expired: "danger" };
-const LABEL: Record<OfferState, string> = { activated: "Activated", available: "Not activated", used: "Used", expired: "Expired" };
+const LABEL: Record<OfferState, string> = { activated: "Added", available: "Not added yet", used: "Used", expired: "Expired" };
 
 export default async function OffersPage({ searchParams }: { searchParams: Promise<SP> }) {
   const user = await requireUser();
   const sp = await searchParams;
   const state = (STATES.find(([k]) => k === sp.state)?.[0] ?? "open") as OfferState | "all" | "open";
-  const [offers, all, wallet, connections] = await Promise.all([listOffers(user.id, { q: sp.q, cardId: sp.card, state, favorites: sp.fav === "1" }), listOffers(user.id, { state: "all" }), getWallet(user.id), listConnections(user.id)]);
+  const [offers, all, wallet, connections, sync] = await Promise.all([listOffers(user.id, { q: sp.q, cardId: sp.card, state, favorites: sp.fav === "1" }), listOffers(user.id, { state: "all" }), getWallet(user.id), listConnections(user.id), offerSyncStatus(user.id)]);
   const on = today();
   const qs = new URLSearchParams(Object.entries(sp).filter(([k, v]) => v && k !== "add" && k !== "ok" && k !== "err") as [string, string][]);
   const back = `/offers${qs.size ? `?${qs}` : ""}`;
   const canActivate = new Set(wallet.filter((w) => connections.some((c) => c.id === w.uc.connectionId && c.status === "active" && c.scopes.includes("offers_activate"))).map((w) => w.uc.id));
   const hasSim = all.some((o) => o.source === "sandbox");
+  const issuerUrl = new Map(wallet.map((w) => { const i = issuerIdOf(w.card.issuerName); return [w.uc.id, i ? { url: ISSUERS[i].offersUrl, name: ISSUERS[i].name } : null]; }));
 
   return (
     <>
       <PageHeader icon={<Tag />} title="Offers" sub="Card-linked merchant offers across your cards. Activated offers are included in best-card recommendations." />
       <div className="mb-4 space-y-2">
-        <Notice tone="info" title="Offers are tracked manually">No live issuer offer feed is connected. Add offers you see in your issuer&apos;s app, activate them there, and mark them here. “Mark activated” only records what you did; it does not activate anything with the issuer.</Notice>
+        {sync.cards.length > 0 && (
+          <section className="card p-5">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 className="flex items-center gap-2 font-semibold"><RefreshCw className="h-4 w-4 text-accent" /> Offers from your banks</h2>
+                <p className="mt-0.5 max-w-2xl text-sm text-muted">{sync.hasToken ? "Open each card's offers page while signed in; the Stackwell extension reads it and updates this list. Add offers at your bank: the extension picks up the change on your next visit." : "Install the Stackwell browser extension to bring in the offers your banks show you. It only reads the page; it never clicks anything at your bank."}</p>
+              </div>
+              {!sync.hasToken && <Link href="/settings#extension" className="btn btn-primary btn-sm">Set up extension</Link>}
+            </div>
+            <ul className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">{sync.cards.map((c) => {
+              const stale = c.stale;
+              return (
+                <li key={c.id} className="flex items-center gap-3 rounded-xl border border-line px-3 py-2.5">
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium">{c.name}{c.last4 ? ` ••${c.last4}` : ""}</span>
+                    <span className={`block text-[12.5px] ${stale ? "text-warn" : "text-muted"}`}>{c.syncedAt ? `${c.count} offers · ${c.notAdded} not added · synced ${ago(c.syncedAt)}` : "Not synced yet"}</span>
+                  </span>
+                  <a href={c.offersUrl} target="_blank" rel="noopener noreferrer" className="btn btn-secondary btn-sm shrink-0">{stale ? "Refresh" : "Open"} <ExternalLink className="h-3.5 w-3.5" /></a>
+                </li>);
+            })}</ul>
+          </section>
+        )}
+        {all.some((o) => o.source === "manual") && <Notice tone="info">Offers marked <strong>Manual</strong> were typed in by you. “Mark activated” only records what you did; it does not activate anything with the issuer.</Notice>}
         {hasSim && <Notice tone="warn">Offers labeled <strong>Simulated</strong> come from the sandbox provider and are not real.</Notice>}
       </div>
 
@@ -86,7 +111,8 @@ export default async function OffersPage({ searchParams }: { searchParams: Promi
                         </div>
                       </div>
                       <div className="mt-auto flex flex-wrap items-center gap-2">
-                        {o.state === "available" && (o.source !== "manual" && canActivate.has(o.userCardId)
+                        {o.state === "available" && o.source === "browser" && issuerUrl.get(o.userCardId) && <a href={issuerUrl.get(o.userCardId)!.url} target="_blank" rel="noopener noreferrer" className="btn btn-primary btn-sm">Add at {issuerUrl.get(o.userCardId)!.name} <ExternalLink className="h-3.5 w-3.5" /></a>}
+                        {o.state === "available" && o.source !== "browser" && (o.source !== "manual" && canActivate.has(o.userCardId)
                           ? <form action={offerStatusAction}><input type="hidden" name="id" value={o.id} /><input type="hidden" name="via" value="provider" /><Back href={back} /><Submit className="btn btn-primary btn-sm" pendingText="Activating…">Activate{o.source === "sandbox" ? " (simulated)" : ""}</Submit></form>
                           : <form action={offerStatusAction}><input type="hidden" name="id" value={o.id} /><input type="hidden" name="status" value="activated" /><Back href={back} /><Submit className="btn btn-primary btn-sm">Mark activated</Submit></form>)}
                         {o.state === "activated" && <form action={offerStatusAction}><input type="hidden" name="id" value={o.id} /><input type="hidden" name="status" value="used" /><Back href={back} /><Submit className="btn btn-secondary btn-sm">Mark used</Submit></form>}

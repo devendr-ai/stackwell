@@ -71,7 +71,7 @@ export async function deleteOffer(userId: string, id: string) {
   await audit({ userId, actor: "user", action: "offer.deleted", entity: "offer", entityId: id });
 }
 
-export interface OfferFilters { q?: string; cardId?: string; state?: OfferState | "all" | "open"; favorites?: boolean; source?: "manual" | "sandbox" | "provider" }
+export interface OfferFilters { q?: string; cardId?: string; state?: OfferState | "all" | "open"; favorites?: boolean; source?: "manual" | "sandbox" | "provider" | "browser" }
 
 export async function listOffers(userId: string, f: OfferFilters = {}) {
   const db = await getDb();

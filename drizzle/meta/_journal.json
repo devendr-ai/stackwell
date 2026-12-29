@@ -36,6 +36,13 @@
       "when": 1798574262064,
       "tag": "0004_graceful_quentin_quire",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798578724989,
+      "tag": "0005_nasty_rocket_racer",
+      "breakpoints": true
     }
   ]
 }

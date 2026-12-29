@@ -200,7 +200,8 @@ export const changeRequests = pgTable("catalog_change_requests", {
 
 /* ------------------------------ wallet ------------------------------ */
 
-export type DataSource = "manual" | "sandbox" | "provider";
+/** browser = read from the issuer's own web page by the Stackwell browser extension, in the user's signed-in session. */
+export type DataSource = "manual" | "sandbox" | "provider" | "browser";
 export type ExtraBenefit = { key: string; name: string; amountCents: number; periodUnit: "month" | "quarter" | "half" | "year" | null; anchor: "calendar" | "anniversary" | null; isOneTime: boolean };
 
 export const userCards = pgTable("user_cards", {
@@ -217,6 +218,8 @@ export const userCards = pgTable("user_cards", {
   feeRenewsOn: date("fee_renews_on"),
   /** "bank" when detected from a synced annual fee charge, "manual" when the user entered it. */
   feeRenewsSource: text("fee_renews_source").$type<"bank" | "manual">(),
+  /** Last time the browser extension synced this card's offers. */
+  offersSyncedAt: ts("offers_synced_at"),
   // rule id -> user-selected categories (choice / top-category / rotating entered by user)
   selections: jsonb("selections").$type<Record<string, string[]>>().notNull().default({}),
   // rule id -> cycle the user confirmed activation for, e.g. "2026-Q4"
@@ -273,8 +276,19 @@ export const offers = pgTable("offers", {
   usedOn: date("used_on"),
   source: text("source").$type<DataSource>().notNull().default("manual"),
   externalId: text("external_id"),
+  /** Last time the browser extension saw this offer on the issuer's page. */
+  lastSeenAt: ts("last_seen_at"),
   createdAt: createdAt(),
 }, (t) => [index("offers_user_idx").on(t.userId), uniqueIndex("offers_card_external").on(t.userCardId, t.externalId)]);
+
+/** Tokens the browser extension uses to send offers. Only a SHA-256 hash is stored; the token is shown once. */
+export const extensionTokens = pgTable("extension_tokens", {
+  tokenHash: text("token_hash").primaryKey(),
+  userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  label: text("label").notNull(),
+  lastUsedAt: ts("last_used_at"),
+  createdAt: createdAt(),
+}, (t) => [index("extension_tokens_user_idx").on(t.userId)]);
 
 export const benefitState = pgTable("benefit_state", {
   id: id(),
