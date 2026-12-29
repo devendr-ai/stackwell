@@ -28,6 +28,8 @@ export const MERCHANTS: Merchant[] = [
   m("delta", "Delta Air Lines", "flights", ["delta.com"]),
   m("united", "United Airlines", "flights", ["united.com"]),
   m("american_airlines", "American Airlines", "flights", ["aa.com"]),
+  m("alaska_airlines", "Alaska Airlines", "flights", ["alaskaair.com"]),
+  m("hawaiian_airlines", "Hawaiian Airlines", "flights", ["hawaiianairlines.com"]),
   m("southwest", "Southwest Airlines", "flights", ["southwest.com"]),
   m("marriott", "Marriott", "hotels", ["marriott.com"]),
   m("hilton", "Hilton", "hotels", ["hilton.com"]),

@@ -103,7 +103,7 @@ describe("built-in sample catalog integrity", () => {
     expect(byId.get("amex-platinum")!.rules.find((r) => r.kind === "base")!.verification).toBe("unverified");
     // A discontinued card whose terms are no longer published is recorded as reviewed but not vouched for.
     expect(byId.get("citi-custom-cash")).toMatchObject({ status: "discontinued", verification: "unverified", lastReviewed: "2026-11-15" });
-    expect(BUILTIN_CARDS.filter((c) => c.verification === "verified")).toHaveLength(21);
+    expect(BUILTIN_CARDS.filter((c) => c.verification === "verified")).toHaveLength(23);
   });
 
   it("has unique ids, a base rate, and only known categories, merchants, and programs", () => {

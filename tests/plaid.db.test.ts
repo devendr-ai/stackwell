@@ -3,7 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { loadCards } from "@/catalog/service";
-import { completePlaidLink, completePlaidUpdate, listConnections, matchCatalogCard, plaidLinkToken, revokeConnection, syncConnection, syncNow } from "@/integrations/service";
+import { completePlaidLink, completePlaidUpdate, issuerCards, listConnections, matchCatalogCard, narrowByProgram, plaidLinkToken, revokeConnection, syncConnection, syncNow } from "@/integrations/service";
 import { signUp } from "@/services/accounts";
 import { addCatalogCard, getWallet, identifyCard, mergeLinkedCard, updateCardDetails } from "@/services/wallet";
 import { logBenefitUsage, setBenefitState } from "@/services/benefits";
@@ -233,5 +233,13 @@ describe("catalog matching", () => {
     expect(matchCatalogCard("CREDIT CARD", "Chase", catalog)).toBeNull();
     expect(matchCatalogCard("Double Cash Card", "Citibank Online", catalog)).toBe("citi-double-cash");
     expect(matchCatalogCard("Freedom", "Chase", catalog)).toBeNull(); // Unlimited vs Flex: ambiguous
+    // Account names in the formats banks report.
+    expect(matchCatalogCard("Atmos Rewards Ascent Visa Signature", "Bank of America", catalog)).toBe("boa-atmos-ascent");
+    expect(matchCatalogCard("World of Hyatt Credit Card", "Chase", catalog)).toBe("chase-world-of-hyatt");
+    expect(matchCatalogCard("Citi®/AAdvantage® Platinum Select® World Elite Mastercard®", "Citibank Online", catalog)).toBe("citi-aadvantage-platinum-select");
+    expect(matchCatalogCard("Ultimate Rewards®", "Chase", catalog)).toBeNull();
+    const ur = narrowByProgram("Ultimate Rewards®", issuerCards("Chase", catalog)).map((c) => c.id).sort();
+    expect(ur).toEqual(["chase-freedom-flex", "chase-freedom-unlimited", "chase-sapphire-preferred", "chase-sapphire-reserve"]);
+    expect(narrowByProgram("CREDIT CARD", issuerCards("Chase", catalog)).length).toBe(issuerCards("Chase", catalog).length);
   });
 });

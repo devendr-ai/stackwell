@@ -30,7 +30,7 @@ Reviewed 2026-11-14 at https://github.com/fuermosi777/rewards.
 
 ## Built-in catalog
 
-`src/catalog/builtin.ts` contains 22 widely held US cards, authored for this project.
+`src/catalog/builtin.ts` contains 25 widely held US cards, authored for this project. Three (World of Hyatt, Citi / AAdvantage Platinum Select, Atmos Rewards Ascent) were added on 2026-12-29 and checked the same way. Citi's page left the annual fee blank, so that card stays unverified.
 
 **Review of 2026-11-15.** Each card was checked against its issuer's public product page (the URL stored as the card's source). Annual fee, earning rates, caps, credits, and foreign transaction fee stated on that page were corrected in the catalog and are marked `verified` with the URL and date.
 

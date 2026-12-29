@@ -180,6 +180,18 @@ export const BUILTIN_CARDS: NormalizedCard[] = [
     rule("portal", "category", 10, ["hotels", "car_rental"], { channel: "issuer_portal", terms: "Hotels, car rentals, and attractions booked on cititravel.com." }),
   ], benefits: [credit("hotel-credit", "Annual hotel benefit", 100, "year", "calendar", { category: "hotels", terms: "$100 off one hotel stay of $500 or more (before taxes and fees) booked through Citi Travel, once per calendar year. Applied at booking." })] }),
 
+  card("chase-world-of-hyatt", "chase", "World of Hyatt Credit Card", "hyatt", { fee: 95, src: `${CHASE}/travel-credit-cards/world-of-hyatt-credit-card`, rules: [
+    base(1), cat("hyatt", 4, [], { merchants: ["hyatt"], terms: "Qualifying purchases at Hyatt hotels. Hyatt also awards up to 5 base points per $1 to World of Hyatt members, not counted here." }),
+    cat("everyday", 2, ["dining", "flights", "transit", "fitness"], { terms: "Restaurants, airline tickets bought directly from airlines, local transit and commuting (including rideshare, tolls, parking), and fitness club and gym memberships." }),
+  ], benefits: [
+    perk("free-night", "Annual free night (Category 1–4)", "free_night_award", "One free night at a Category 1–4 Hyatt hotel after each cardmember anniversary, plus a second after $15,000 in purchases in a calendar year."),
+    perk("tier-nights", "Elite tier-qualifying nights", "elite_status", "5 tier-qualifying nights each calendar year, plus 2 for every $5,000 spent. Discoverist status while the account is open."),
+  ], offers: [welcome("30,000 points after $3,000 in purchases in the first 3 months, plus up to 30,000 more on everyday spend in the first 6 months", 30000, "points", 3000, 3)] }),
+
+  card("citi-aadvantage-platinum-select", "citi", "Citi / AAdvantage Platinum Select", "aa", { fee: 99, waived: true, network: "Mastercard", ftf: false, src: `${CITI}/citi-aadvantage-platinum-elite-credit-card`, reviewedOnly: true, rules: [
+    base(1), cat("american", 2, [], { merchants: ["american_airlines"], terms: "Eligible American Airlines purchases." }), cat("dining-gas", 2, ["dining", "gas"], { terms: "Restaurants, including takeout, and gas stations." }),
+  ], benefits: [perk("checked-bag", "First checked bag free", "other", "On domestic American Airlines itineraries for you and up to 4 companions on the same reservation. Plus preferred boarding and 25% off inflight food and drinks.")] }),
+
   card("citi-costco-anywhere", "citi", "Costco Anywhere Visa", "cash", { ftf: false, src: `${CITI}/citi-costco-anywhere-visa-credit-card`, rules: [
     base(1), cat("costco-gas", 5, [], { merchants: ["costco_gas"], capAmountCents: 700000, capPeriod: "year", capGroup: "gas", terms: "Gas at Costco. Shares a $7,000 yearly cap with the 4% tier." }),
     cat("gas", 4, ["gas", "ev_charging"], { capAmountCents: 700000, capPeriod: "year", capGroup: "gas", terms: "Other eligible gas and EV charging." }),
@@ -195,6 +207,14 @@ export const BUILTIN_CARDS: NormalizedCard[] = [
   card("discover-it-cash-back", "discover", "Discover it Cash Back", "cash", { network: "Discover", src: "https://www.discover.com/credit-cards/cash-back/it-card.html", rules: [
     base(1), rule("rotating", "rotating", 5, [], { capAmountCents: 150000, capPeriod: "quarter", requiresActivation: true, terms: ROTATING_TERMS }),
   ], offers: [welcome("$200 statement credit after $500 in purchases in the first 3 months, plus Cashback Match at the end of year one", 200, "cash", 500, 3)] }),
+
+  card("boa-atmos-ascent", "bank_of_america", "Atmos Rewards Ascent Visa Signature", "alaska", { fee: 95, src: "https://www.bankofamerica.com/credit-cards/products/alaska-airlines-credit-card/", rules: [
+    base(1), cat("alaska-hawaiian", 3, [], { merchants: ["alaska_airlines", "hawaiian_airlines"], terms: "Eligible Alaska Airlines and Hawaiian Airlines purchases." }),
+    cat("everyday", 2, ["gas", "ev_charging", "streaming", "transit"], { terms: "Gas, EV charging, cable, streaming services, and local transit including rideshare. Cable is not modeled separately. Customers with an eligible Bank of America account get a 10% points bonus, not counted here." }),
+  ], benefits: [
+    perk("companion-fare", "Annual $99 Companion Fare", "companion_ticket", "Each account anniversary after $6,000 or more in purchases in the prior anniversary year. Plus taxes and fees from $23."),
+    perk("checked-bag", "Free checked bag", "other", "For you and up to 6 guests on the same reservation when you pay for an Alaska or Hawaiian flight with the card. Plus preferred boarding and 20% back on inflight purchases."),
+  ], offers: [welcome("70,000 points and a $99 Companion Fare after $2,500 in purchases in the first 90 days", 70000, "points", 2500, 3)] }),
 
   card("boa-customized-cash", "bank_of_america", "Bank of America Customized Cash Rewards", "cash", { src: "https://www.bankofamerica.com/credit-cards/products/cash-back-credit-card/", rules: [
     base(1),

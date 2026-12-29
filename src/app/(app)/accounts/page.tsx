@@ -7,7 +7,7 @@ import { CardArt } from "@/components/card-art";
 import { Submit } from "@/components/client";
 import { Badge, Empty, Notice, PageHeader } from "@/components/ui";
 import { plaidAllowedFor, plaidProvider } from "@/integrations/plaid";
-import { issuerCards, listConnections, type Health } from "@/integrations/service";
+import { autoIdentifyPlaceholders, issuerCards, listConnections, narrowByProgram, type Health } from "@/integrations/service";
 import { loadCards } from "@/catalog/service";
 import { ago } from "@/lib/format";
 import { requireUser } from "@/lib/session";
@@ -19,6 +19,8 @@ const DOT: Record<Health, string> = { healthy: "bg-good", never_synced: "bg-warn
 
 export default async function AccountsPage() {
   const user = await requireUser();
+  // Cheap and idempotent: names any synced placeholder that the catalog now clearly matches.
+  await autoIdentifyPlaceholders(user.id);
   const [wallet, connections] = await Promise.all([getWallet(user.id), listConnections(user.id)]);
   const live = connections.filter((c) => c.status !== "revoked");
 
@@ -57,7 +59,7 @@ export default async function AccountsPage() {
           <ul className="mt-4 space-y-5">
             {toConfirm.map((w) => {
               const inst = instOf(w);
-              const options = issuerCards(inst, catalog);
+              const options = narrowByProgram(w.card.name, issuerCards(inst, catalog));
               const manualSame = wallet.filter((m) => !m.uc.connectionId && issuerCards(inst, [m.card]).length > 0);
               return (
                 <li key={w.uc.id} className="border-t border-line pt-4 first:border-0 first:pt-0">

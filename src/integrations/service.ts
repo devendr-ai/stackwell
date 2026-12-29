@@ -70,6 +70,14 @@ export function issuerCards<T extends { issuerName: string }>(institutionName: s
   return catalog.filter((c) => { const i = compact(c.issuerName); return inst.startsWith(i) || i.startsWith(inst); });
 }
 
+/** Banks sometimes report only the points program ("Ultimate Rewards®"). Narrow choices to that program's cards. */
+const PROGRAM_HINTS: [RegExp, string][] = [[/ultimate\s*rewards/i, "chase_ur"], [/membership\s*rewards/i, "amex_mr"], [/thank\s*you/i, "citi_ty"]];
+export function narrowByProgram<T extends { programId: string }>(reportedName: string, options: T[]): T[] {
+  const program = PROGRAM_HINTS.find(([re]) => re.test(reportedName))?.[1];
+  const narrowed = program ? options.filter((o) => o.programId === program) : [];
+  return narrowed.length ? narrowed : options;
+}
+
 export function matchCatalogCard(accountName: string, institutionName: string, catalog: { id: string; name: string; issuerName: string }[]): string | null {
   const mineOnly = issuerCards(institutionName, catalog);
   const pool = mineOnly.length ? mineOnly : catalog;
