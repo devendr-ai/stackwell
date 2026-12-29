@@ -79,6 +79,7 @@ export async function identifyCardAction(f: FormData) {
   const id = str(f, "id");
   await act(f, `/wallet/${id}`, async (u) => {
     await identifyCard(u.id, id, str(f, "catalogCardId"));
+    if (str(f, "_back") === "/accounts") return "Card set.";
     const next = await nextUnidentified(u.id);
     return next ? { to: `/wallet/${next}`, msg: "Card set. One more synced card to identify:" } : "Card type set. Rates, benefits, and picture now come from the catalog.";
   });
@@ -90,6 +91,7 @@ export async function mergeCardAction(f: FormData) {
   await act(f, `/wallet/${id}`, async (u) => {
     const into = str(f, "manualId");
     await mergeLinkedCard(u.id, id, into);
+    if (str(f, "_back") === "/accounts") return "Merged. That card now syncs from your bank and keeps its history.";
     const next = await nextUnidentified(u.id);
     return next ? { to: `/wallet/${next}`, msg: "Merged. Next synced card to identify:" } : { to: `/wallet/${into}`, msg: "Merged. This card now syncs from your bank and keeps its earlier history." };
   });

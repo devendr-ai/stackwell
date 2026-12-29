@@ -22,6 +22,9 @@ export function merchantLogoUrl(name: string): string | null {
 
 export function bankLogoUrl(name: string): string | null {
   if (!brandLogosEnabled()) return null;
-  const domain = BANK_DOMAINS[name.trim().toLowerCase()];
+  // Banks name themselves loosely ("Citibank Online", "Chase Bank"), so match on the start of the name.
+  const n = name.trim().toLowerCase().replace(/[^a-z ]/g, "");
+  const key = Object.keys(BANK_DOMAINS).find((k) => n === k || n.startsWith(k) || (k === "citi" && n.startsWith("citibank")));
+  const domain = key ? BANK_DOMAINS[key] : undefined;
   return domain ? icon(domain) : null;
 }

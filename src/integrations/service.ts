@@ -2,7 +2,7 @@ import "server-only";
 import { and, desc, eq, inArray, isNotNull } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { loadCards } from "@/catalog/service";
-import { buildCustomCard } from "@/services/wallet";
+import { buildCustomCard, identifyCard } from "@/services/wallet";
 import { addDays, today } from "@/domain/dates";
 import { audit } from "@/lib/audit";
 import { decrypt, encrypt } from "@/lib/crypto";
@@ -64,10 +64,15 @@ const STOP = new Set(["card", "credit", "the", "visa", "mastercard", "signature"
 const compact = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 
 /** Best catalog card for a bank account name, preferring the institution's own cards. Null unless one clearly wins. */
-export function matchCatalogCard(accountName: string, institutionName: string, catalog: { id: string; name: string; issuerName: string }[]): string | null {
+/** Catalog cards issued by the bank with this (loosely written) name. */
+export function issuerCards<T extends { issuerName: string }>(institutionName: string, catalog: T[]): T[] {
   const inst = compact(institutionName);
-  const issuerCards = catalog.filter((c) => { const i = compact(c.issuerName); return inst.startsWith(i) || i.startsWith(inst); });
-  const pool = issuerCards.length ? issuerCards : catalog;
+  return catalog.filter((c) => { const i = compact(c.issuerName); return inst.startsWith(i) || i.startsWith(inst); });
+}
+
+export function matchCatalogCard(accountName: string, institutionName: string, catalog: { id: string; name: string; issuerName: string }[]): string | null {
+  const mineOnly = issuerCards(institutionName, catalog);
+  const pool = mineOnly.length ? mineOnly : catalog;
   const want = new Set(words(accountName));
   const scored = pool.map((c) => {
     const issuerWords = new Set(words(c.issuerName));
@@ -106,6 +111,26 @@ async function attachAccounts(userId: string, connectionId: string, provider: Fi
   }
   await audit({ userId, actor: "system", action: "connection.accounts_discovered", entity: "connection", entityId: connectionId, meta: { found: accounts.length, added, linked } });
   return { added, linked };
+}
+
+/**
+ * Try again to name synced cards that are still placeholders, so improvements to matching (or a bank later
+ * reporting a clearer account name) fix them without the user doing anything. Never guesses: a card stays a
+ * placeholder unless one catalog card clearly matches.
+ */
+export async function autoIdentifyPlaceholders(userId: string): Promise<number> {
+  const db = await getDb();
+  const rows = await db.select({ uc: s.userCards, institutionName: s.connections.institutionName }).from(s.userCards)
+    .innerJoin(s.connections, eq(s.connections.id, s.userCards.connectionId)).where(eq(s.userCards.userId, userId));
+  const pending = rows.filter((r) => r.uc.custom && r.uc.custom.sourceId === "user-custom" && r.uc.custom.verification === "unverified");
+  if (!pending.length) return 0;
+  const catalog = await loadCards();
+  let fixed = 0;
+  for (const r of pending) {
+    const id = matchCatalogCard(r.uc.custom!.name, r.institutionName, catalog);
+    if (id) { await identifyCard(userId, r.uc.id, id); fixed++; }
+  }
+  return fixed;
 }
 
 /* --------------------------------- Plaid -------------------------------- */
@@ -242,6 +267,7 @@ export async function syncConnection(connectionId: string, trigger: "manual" | "
       await tx.insert(s.syncRuns).values({ connectionId: conn.id, trigger, status: "success", stats, startedAt, finishedAt: now });
     });
     await audit({ userId: conn.userId, actor: "system", action: "connection.sync_succeeded", entity: "connection", entityId: conn.id, meta: { trigger, ...stats } });
+    if (provider === plaidProvider) await autoIdentifyPlaceholders(conn.userId);
     return { ok: true, retryable: false, stats };
   } catch (e) {
     const pe = e instanceof ProviderError ? e : new ProviderError("TRANSIENT", "Unexpected error during sync.");

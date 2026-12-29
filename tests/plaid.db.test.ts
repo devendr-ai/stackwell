@@ -193,6 +193,25 @@ describe("Plaid integration", () => {
     await updateCardDetails(u.id, manual.id, { nickname: "My CSP" });
   });
 
+  it("names placeholders automatically on the next sync when a catalog card clearly matches", async () => {
+    const u = await signUp({ email: "owner6@plaid.test", name: "O6", password: "correct horse battery" });
+    process.env.PLAID_ALLOWED_EMAILS = "owner6@plaid.test";
+    const r = await completePlaidLink(u, "public-6", ["accounts", "balances"]);
+    const odd = (await getWallet(u.id)).find((w) => w.uc.externalAccountId === "acc-odd")!;
+    expect(odd.isCustom).toBe(true);
+    // Simulate a placeholder whose name the matcher can now resolve (e.g. after a matching improvement).
+    const db = await getDb();
+    await db.update(s.userCards).set({ custom: { ...odd.uc.custom!, name: "Freedom Unlimited Visa" } }).where(eq(s.userCards.id, odd.uc.id));
+    expect(await syncConnection(r.connectionId, "scheduled")).toMatchObject({ ok: true });
+    const after = (await getWallet(u.id)).find((w) => w.uc.id === odd.uc.id)!;
+    expect(after).toMatchObject({ isCustom: false, uc: { catalogCardId: "chase-freedom-unlimited", externalAccountId: "acc-odd" } });
+    // A card the user created themselves is never touched.
+    const { addCustomCard } = await import("@/services/wallet");
+    const mine = await addCustomCard(u.id, { name: "Freedom Unlimited", issuerName: "Chase", programId: "cash", annualFeeCents: 0, network: "Visa", baseRate: 1, bonuses: [] });
+    await syncConnection(r.connectionId, "scheduled");
+    expect((await getWallet(u.id)).find((w) => w.uc.id === mine.id)!.isCustom).toBe(true);
+  });
+
   it("revokes at Plaid and destroys the token", async () => {
     const u = await signUp({ email: "owner4@plaid.test", name: "O4", password: "correct horse battery" });
     process.env.PLAID_ALLOWED_EMAILS = "owner4@plaid.test";

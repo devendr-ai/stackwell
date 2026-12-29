@@ -7,11 +7,12 @@ import { CardArt } from "@/components/card-art";
 import { Submit } from "@/components/client";
 import { Badge, Empty, Notice, PageHeader } from "@/components/ui";
 import { plaidAllowedFor, plaidProvider } from "@/integrations/plaid";
-import { listConnections, type Health } from "@/integrations/service";
+import { issuerCards, listConnections, type Health } from "@/integrations/service";
+import { loadCards } from "@/catalog/service";
 import { ago } from "@/lib/format";
 import { requireUser } from "@/lib/session";
 import { getWallet, type WalletItem } from "@/services/wallet";
-import { reconnectAction, removeCardsAction, syncAction } from "../actions";
+import { identifyCardAction, mergeCardAction, reconnectAction, removeCardsAction, syncAction } from "../actions";
 
 export const metadata = { title: "Accounts" };
 const DOT: Record<Health, string> = { healthy: "bg-good", never_synced: "bg-warn", stale: "bg-warn", error: "bg-danger", reauth_required: "bg-danger", revoked: "bg-muted" };
@@ -28,6 +29,10 @@ export default async function AccountsPage() {
   for (const w of wallet) if (!syncedIds.has(w.uc.id)) manual.set(w.card.issuerName, [...(manual.get(w.card.issuerName) ?? []), w]);
   const lastSync = live.map((c) => c.lastSuccessAt).filter((d): d is Date => !!d).sort((a, b) => b.getTime() - a.getTime())[0];
   const total = synced.length + manual.size;
+  // Synced cards the bank did not name clearly. Shown once, together, with that bank's cards to pick from.
+  const toConfirm = wallet.filter((w) => w.isCustom && !!w.uc.connectionId);
+  const catalog = toConfirm.length ? await loadCards() : [];
+  const instOf = (w: WalletItem) => live.find((c) => c.id === w.uc.connectionId)?.institutionName ?? w.card.issuerName;
 
   // A synced card Stackwell could not match to the catalog: generic art until the user says which card it is.
   const unknown = (w: WalletItem) => w.isCustom && !!w.uc.connectionId;
@@ -45,6 +50,51 @@ export default async function AccountsPage() {
         ? <Notice tone="info" title="Two ways to add accounts">Connect a bank with Plaid to sync balances, due dates, and transactions automatically, or pick your bank and choose your cards to enter balances by hand. Manual tiles can be removed with the trash button. Stackwell never asks for bank passwords.</Notice>
         : <Notice tone="info" title="How accounts are added">Pick your bank and choose the cards you hold, then enter balances by hand. You can try automatic sync with the built-in sandbox bank; its data is simulated and labeled. Stackwell never asks for bank passwords.</Notice>}</div>
 
+      {toConfirm.length > 0 && (
+        <section aria-labelledby="confirm-h" className="card mb-6 p-5">
+          <h2 id="confirm-h" className="text-lg font-semibold">Confirm your new card{toConfirm.length === 1 ? "" : "s"}</h2>
+          <p className="mt-0.5 text-sm text-muted">Your bank shared {toConfirm.length === 1 ? "this account" : "these accounts"} without the card&apos;s product name, so Stackwell can&apos;t tell which card {toConfirm.length === 1 ? "it is" : "each one is"}. Tap the matching card. Until then {toConfirm.length === 1 ? "it earns" : "they earn"} a placeholder 1%.</p>
+          <ul className="mt-4 space-y-5">
+            {toConfirm.map((w) => {
+              const inst = instOf(w);
+              const options = issuerCards(inst, catalog);
+              const manualSame = wallet.filter((m) => !m.uc.connectionId && issuerCards(inst, [m.card]).length > 0);
+              return (
+                <li key={w.uc.id} className="border-t border-line pt-4 first:border-0 first:pt-0">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <BankAvatar name={inst} />
+                    <div className="min-w-0 flex-1"><div className="font-semibold">{inst} card{w.uc.last4 ? ` ending ${w.uc.last4}` : ""}</div><div className="text-[13px] text-muted">Bank calls it “{w.card.name}”{w.uc.balanceCents != null ? ` · balance $${(w.uc.balanceCents / 100).toFixed(2)}` : ""}</div></div>
+                    <Link href={`/wallet/${w.uc.id}`} className="link text-[13px]">Not listed?</Link>
+                  </div>
+                  {manualSame.length > 0 && (
+                    <div className="mt-3 flex flex-wrap items-center gap-2">
+                      <span className="text-[13px] font-medium">Same as a card you added?</span>
+                      {manualSame.map((m) => (
+                        <form key={m.uc.id} action={mergeCardAction}>
+                          <input type="hidden" name="id" value={w.uc.id} /><input type="hidden" name="manualId" value={m.uc.id} /><input type="hidden" name="_back" value="/accounts" />
+                          <Submit className="btn btn-secondary btn-sm" pendingText="Merging…">Merge with {m.displayName}</Submit>
+                        </form>
+                      ))}
+                    </div>
+                  )}
+                  <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+                    {(options.length ? options : catalog).map((c) => (
+                      <form key={c.id} action={identifyCardAction}>
+                        <input type="hidden" name="id" value={w.uc.id} /><input type="hidden" name="catalogCardId" value={c.id} /><input type="hidden" name="_back" value="/accounts" />
+                        <button className="group flex w-full flex-col items-center gap-1.5 rounded-2xl border border-line p-2 text-center transition hover:border-accent hover:bg-accent-soft">
+                          <CardArt id={c.id} name={c.name} issuer={c.issuerName} size="fluid" />
+                          <span className="text-[12.5px] font-medium leading-tight">{c.name}</span>
+                        </button>
+                      </form>
+                    ))}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+
       {total === 0 ? <Empty title="No accounts yet" action={<Link href="/accounts/add" className="btn btn-primary"><Plus className="h-4 w-4" /> Add account</Link>}>Choose a bank, tick the cards you have, and you are set up in under a minute.</Empty> : (
         <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {synced.map(({ conn, cards }) => (
@@ -58,12 +108,6 @@ export default async function AccountsPage() {
                 <Link href="/connections" aria-label={`Manage ${conn.institutionName}`} title="Manage connection" className="grid h-9 w-9 place-items-center rounded-xl bg-surface-2 text-muted hover:text-ink"><Settings2 className="h-4 w-4" /></Link>
               </div>
               <div className="mt-2 flex flex-wrap gap-1.5">{conn.provider?.kind === "sandbox" && <Badge tone="warn">Simulated</Badge>}{conn.lastError && <Badge tone="danger">{conn.lastError.slice(0, 48)}</Badge>}</div>
-              {cards.some(unknown) && (
-                <Link href={`/wallet/${cards.find(unknown)!.uc.id}`} className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-warn/30 bg-warn-soft px-3 py-2 text-sm text-warn hover:brightness-95">
-                  <span><strong>{cards.filter(unknown).length} card{cards.filter(unknown).length === 1 ? "" : "s"} to identify.</strong> Tell Stackwell which card{cards.filter(unknown).length === 1 ? " this is" : "s these are"} to get the right rewards and picture.</span>
-                  <span className="shrink-0 font-semibold">Start →</span>
-                </Link>
-              )}
               <div className="mt-4 flex items-center justify-between gap-3 border-t border-line pt-4">
                 {conn.status === "reauth_required" && conn.providerId === "plaid"
                   ? <PlaidLinkButton mode="update" connectionId={conn.id} label="Reconnect" className="btn btn-primary btn-sm" />
