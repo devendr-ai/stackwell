@@ -325,6 +325,8 @@ export const connections = pgTable("connections", {
   lastSuccessAt: ts("last_success_at"),
   lastError: text("last_error"),
   failureCount: integer("failure_count").notNull().default(0),
+  /** Provider pagination cursor for incremental transaction sync (Plaid). */
+  syncCursor: text("sync_cursor"),
   createdAt: createdAt(),
 }, (t) => [index("connections_user_idx").on(t.userId)]);
 

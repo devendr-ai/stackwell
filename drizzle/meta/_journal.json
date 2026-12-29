@@ -15,6 +15,13 @@
       "when": 1794706351510,
       "tag": "0001_same_vindicator",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798568509167,
+      "tag": "0002_amusing_whizzer",
+      "breakpoints": true
     }
   ]
 }

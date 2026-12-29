@@ -109,6 +109,16 @@ export async function addCustomCard(userId: string, input: CustomCardInput) {
   return row;
 }
 
+/** Replace a placeholder or custom card's terms with a catalog card, keeping its account link, history, and details. */
+export async function identifyCard(userId: string, id: string, catalogCardId: string) {
+  await ownedCard(userId, id);
+  const [card] = await loadCards([catalogCardId]);
+  if (!card) throw new NotFoundError("Catalog card");
+  const db = await getDb();
+  await db.update(s.userCards).set({ catalogCardId, custom: null, selections: {}, activations: {} }).where(and(eq(s.userCards.id, id), eq(s.userCards.userId, userId)));
+  await audit({ userId, actor: "user", action: "wallet.card_identified", entity: "user_card", entityId: id, meta: { catalogCardId } });
+}
+
 export async function updateCardDetails(userId: string, id: string, d: CardDetailsInput & { isActive?: boolean; closedOn?: string | null }) {
   await ownedCard(userId, id);
   assertNoCardNumber({ Nickname: d.nickname });

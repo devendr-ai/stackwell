@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Plus, RefreshCw, Settings2 } from "lucide-react";
 import { BankAvatar } from "@/components/bank";
+import { PlaidLinkButton } from "@/components/plaid-link";
 import { CardArt } from "@/components/card-art";
 import { Submit } from "@/components/client";
 import { Badge, Empty, Notice, PageHeader } from "@/components/ui";
@@ -52,7 +53,9 @@ export default async function AccountsPage() {
               </div>
               <div className="mt-2 flex flex-wrap gap-1.5">{conn.provider?.kind === "sandbox" && <Badge tone="warn">Simulated</Badge>}{conn.lastError && <Badge tone="danger">{conn.lastError.slice(0, 48)}</Badge>}</div>
               <div className="mt-4 flex items-center justify-between gap-3 border-t border-line pt-4">
-                {conn.status === "reauth_required"
+                {conn.status === "reauth_required" && conn.providerId === "plaid"
+                  ? <PlaidLinkButton mode="update" connectionId={conn.id} label="Reconnect" className="btn btn-primary btn-sm" />
+                  : conn.status === "reauth_required"
                   ? <form action={reconnectAction}><input type="hidden" name="id" value={conn.id} /><input type="hidden" name="_back" value="/accounts" /><Submit className="btn btn-primary btn-sm" pendingText="Reconnecting…">Reconnect</Submit></form>
                   : <form action={syncAction}><input type="hidden" name="id" value={conn.id} /><input type="hidden" name="_back" value="/accounts" /><Submit className="btn btn-primary btn-sm" pendingText="Syncing…"><RefreshCw className="h-3.5 w-3.5" /> Sync</Submit></form>}
                 <Thumbs cards={cards} />

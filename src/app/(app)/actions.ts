@@ -18,7 +18,7 @@ import { changePassword, deleteAccount, revokeAllSessions, updateSettings } from
 import { inferSpendingProfile } from "@/services/analytics";
 import { addExtraBenefit, createTracker, deleteBenefitUsage, deleteTracker, logBenefitUsage, removeExtraBenefit, setBenefitState, updateTracker } from "@/services/benefits";
 import { createOffer, deleteOffer, setOfferStatus, updateOfferFlags } from "@/services/offers";
-import { addCatalogCard, addCustomCard, addManualTransaction, deleteManualTransaction, removeCard, setRuleSelection, updateCardDetails, updateManualSnapshot } from "@/services/wallet";
+import { identifyCard, addCatalogCard, addCustomCard, addManualTransaction, deleteManualTransaction, removeCard, setRuleSelection, updateCardDetails, updateManualSnapshot } from "@/services/wallet";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "");
 const on = (f: FormData, k: string) => f.get(k) === "on" || f.get(k) === "true";
@@ -69,6 +69,11 @@ export async function toggleActiveAction(f: FormData) {
     await updateCardDetails(u.id, id, { isActive: active });
     return active ? "Card marked active." : "Card marked inactive. It is excluded from recommendations and reminders.";
   });
+}
+
+export async function identifyCardAction(f: FormData) {
+  const id = str(f, "id");
+  await act(f, `/wallet/${id}`, async (u) => { await identifyCard(u.id, id, str(f, "catalogCardId")); return "Card type set. Rates and benefits now come from the catalog."; });
 }
 
 export async function removeCardAction(f: FormData) {

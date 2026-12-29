@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Submit } from "@/components/client";
 import { Back, Badge, CardTile, Field, Notice, PageHeader, Panel, SourceBadge, VerifyBadge } from "@/components/ui";
-import { cardRevisions } from "@/catalog/service";
+import { cardRevisions, searchCatalog } from "@/catalog/service";
 import { nextAnniversary } from "@/domain/benefits";
 import { CATEGORIES, categoryLabel } from "@/domain/categories";
 import { daysBetween, quarterOf, today } from "@/domain/dates";
@@ -13,7 +13,7 @@ import { ago, dateShort, inDays, money, money0, num } from "@/lib/format";
 import { requireUser } from "@/lib/session";
 import { cardBenefits } from "@/services/benefits";
 import { getWalletItem, listTransactions } from "@/services/wallet";
-import { addTxnAction, correctionAction, deleteTxnAction, removeCardAction, selectionAction, snapshotAction, toggleActiveAction, updateCardAction } from "../../actions";
+import { identifyCardAction, addTxnAction, correctionAction, deleteTxnAction, removeCardAction, selectionAction, snapshotAction, toggleActiveAction, updateCardAction } from "../../actions";
 
 export const metadata = { title: "Card" };
 const cents = (c: number | null) => (c == null ? "" : (c / 100).toFixed(2));
@@ -26,7 +26,8 @@ export default async function CardPage({ params }: { params: Promise<{ id: strin
   const on = today();
   const quarter = quarterOf(on);
   const back = `/wallet/${uc.id}`;
-  const [txns, revisions] = await Promise.all([listTransactions(user.id, { userCardId: uc.id, limit: 15 }), item.isCustom ? [] : cardRevisions(card.id)]);
+  const needsType = item.isCustom && !!uc.connectionId;
+  const [txns, revisions, catalog] = await Promise.all([listTransactions(user.id, { userCardId: uc.id, limit: 15 }), item.isCustom ? [] : cardRevisions(card.id), needsType ? searchCatalog("", 500) : []]);
   const anniversary = nextAnniversary(uc.openedOn, on);
   const benefits = cardBenefits(item);
   const manual = uc.dataSource === "manual";
@@ -44,6 +45,21 @@ export default async function CardPage({ params }: { params: Promise<{ id: strin
         </>}
       />
 
+      {needsType && (
+        <div className="mb-4"><Notice tone="warn" title="Which card is this?">
+          <p>Your bank reported this account as “{card.name}”, which did not clearly match a card in the catalog. Until you pick one, it earns a placeholder 1% on everything.</p>
+          <form action={identifyCardAction} className="mt-2 flex flex-wrap gap-2">
+            <input type="hidden" name="id" value={uc.id} />
+            <label className="sr-only" htmlFor="ident">Card</label>
+            <select id="ident" name="catalogCardId" className="input max-w-sm" required defaultValue="">
+              <option value="" disabled>Choose the card</option>
+              {catalog.map((c) => <option key={c.id} value={c.id}>{c.issuerName}: {c.name}</option>)}
+            </select>
+            <Submit className="btn btn-primary">Set card</Submit>
+          </form>
+          <p className="mt-1 text-[12.5px]">Not listed? Leave it, and edit its rates as a custom card later.</p>
+        </Notice></div>
+      )}
       {card.verification === "unverified" && !item.isCustom && <div className="mb-4"><Notice tone="warn" title="Unverified sample terms">These terms come from Stackwell&apos;s starter catalog and have never been reviewed against the issuer&apos;s current terms. Treat rates, fees, and credits as a starting point and confirm them with your issuer.</Notice></div>}
       {card.status === "discontinued" && <div className="mb-4"><Notice tone="info">This card is no longer open to new applicants. Terms shown apply to existing cardholders.</Notice></div>}
 

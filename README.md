@@ -40,7 +40,7 @@ To use the catalog admin, put your email in `ADMIN_EMAILS` in `.env.local` and s
 | Card catalog | **22 cards, 21 checked against issuer product pages on 2026-11-15** by an automated review (not the full cardmember agreements). Unconfirmed items are labeled |
 | Account sync, offer retrieval, offer activation | **Simulated only**, through the built-in sandbox provider. Labeled "Simulated" in the UI |
 | Email delivery | **Simulated** unless `SMTP_URL` is set: messages are written to `.data/outbox`. The SMTP path is implemented but has not been tested against a real server |
-| Plaid | **Not implemented.** Placeholder adapter, shown as "Awaiting credentials" |
+| Plaid | **Implemented, owner-only.** Needs Plaid keys and `PLAID_ALLOWED_EMAILS`; tested against a fake Plaid API, not yet against Plaid itself |
 | fuermosi777/rewards catalog import | **Adapter built, disabled.** The repository has no license; see [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md) |
 | Browser extension | **Not built.** A quick-check page and bookmarklet cover the use case for now |
 

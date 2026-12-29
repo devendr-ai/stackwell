@@ -35,14 +35,16 @@ All data it produces is stored with `data_source = sandbox` and labeled "Simulat
 
 ## Candidates for account data
 
-### Plaid
-- **Coverage**: credit card accounts at most large US issuers. Liabilities returns APRs, last statement balance, minimum payment, and next due date; Transactions returns purchase history. Plaid's 2026 product notes claim near-complete fill rates for balance, limit, statement, and payment fields at major issuers (vendor claim).
-- **Not provided**: reward balances, card-linked offers, autopay status.
-- **Updates**: Liabilities refreshes about once a day; Transactions via cursor sync and webhooks.
-- **Consent**: Plaid Link, OAuth with the institution where supported. Items can be removed (`/item/remove`).
-- **Cost**: Liabilities is subscription-priced per connected account; exact rates require a sales conversation (confirm).
-- **Terms to review**: production access approval, end-user data policy, security questionnaire, restrictions on data resale.
-- **Status here**: placeholder adapter with the planned endpoint mapping (`src/integrations/plaid.ts`). Makes no network calls.
+### Plaid (implemented)
+- **Status**: implemented in `src/integrations/plaid.ts`. Turned on by `PLAID_CLIENT_ID`, `PLAID_SECRET`, and `PLAID_ENV`; limited to the emails in `PLAID_ALLOWED_EMAILS`.
+- **Flow**: server creates a link token for credit card accounts only → Plaid Link in the browser (Plaid's and the bank's own login screens) → one-time public token → server exchanges it for an access token, stored encrypted.
+- **Data**: `/liabilities/get` for balance, limit, statement balance, minimum payment, and due date (falls back to `/accounts/get` when a bank does not offer statement data); `/transactions/sync` with a stored cursor, applying added, modified, and removed transactions. Pending transactions, card payments, and transfers are skipped.
+- **Accounts**: each card account links to a card already in the wallet with the same last 4 digits, else to the catalog card it names, else becomes a placeholder the user identifies on its card page. Linking a bank that is already connected replaces the old link (removed at Plaid) instead of duplicating cards.
+- **Failures**: `ITEM_LOGIN_REQUIRED` and similar mark the connection "Reconnect needed"; the Reconnect button opens Link in update mode. Rate limits, outages, and `PRODUCT_NOT_READY` retry with backoff.
+- **OAuth banks**: set `PLAID_REDIRECT_URI` to `<APP_URL>/connections/plaid-oauth` and register the same URL in the Plaid dashboard. In production, Plaid must also approve access to each OAuth institution.
+- **Not provided by Plaid**: reward balances, card-linked offers, autopay status. No webhooks are used; data refreshes on the daily cron, on page visits, and with Sync now.
+- **Cost**: Sandbox is free. New US teams get a free trial with a small number of real connections (10 at the time of writing); after that Transactions and Liabilities are each billed monthly per connected bank. Check the Plaid dashboard for current terms.
+- **Not verified yet**: tested against a fake Plaid API in the test suite; not yet run against Plaid Sandbox or a real bank.
 
 ### MX
 - **Coverage**: aggregation across US institutions, plus a **Rewards API** returning reward balances with unit type (points, miles, dollars) and balance type. This is the most concrete public option for reward balances.

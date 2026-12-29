@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Submit } from "@/components/client";
 import { Badge, Empty, Notice, PageHeader, Panel } from "@/components/ui";
+import { PlaidLinkButton } from "@/components/plaid-link";
+import { plaidAllowedFor } from "@/integrations/plaid";
 import { listConnections, PROVIDERS, recentSyncRuns, type Health } from "@/integrations/service";
 import { SCOPE_LABELS, type Scope } from "@/integrations/types";
 import { ago, dateTime } from "@/lib/format";
@@ -35,7 +37,7 @@ export default async function ConnectionsPage() {
             <p className="mt-1 text-sm text-muted">{p.info.description}</p>
             <p className="mt-1 text-[13px] text-muted">{p.info.statusNote}</p>
             <div className="mt-2 flex flex-wrap gap-1.5">{p.info.capabilities.map((s) => <Badge key={s}>{SCOPE_LABELS[s].label}</Badge>)}</div>
-            <div className="mt-3">{p.info.status === "available" ? <Link href={`/connections/new?provider=${p.info.id}`} className="btn btn-primary btn-sm">Connect</Link> : <span className="text-[13px] text-muted">Not available in this deployment.</span>}</div>
+            <div className="mt-3">{p.info.status !== "available" ? <span className="text-[13px] text-muted">Not available in this deployment.</span> : p.info.id === "plaid" && !plaidAllowedFor(user.email) ? <span className="text-[13px] text-muted">Limited to the site owner&apos;s account.</span> : <Link href={`/connections/new?provider=${p.info.id}`} className="btn btn-primary btn-sm">Connect</Link>}</div>
           </li>
         ))}
       </ul>
@@ -59,7 +61,7 @@ export default async function ConnectionsPage() {
                   </div>
                   {c.status !== "revoked" && (
                     <div className="flex flex-wrap gap-2">
-                      {c.status === "reauth_required" ? <form action={reconnectAction}><input type="hidden" name="id" value={c.id} /><Submit className="btn btn-primary btn-sm" pendingText="Reconnecting…">Reconnect</Submit></form> : <form action={syncAction}><input type="hidden" name="id" value={c.id} /><Submit className="btn btn-secondary btn-sm" pendingText="Syncing…">Sync now</Submit></form>}
+                      {c.status === "reauth_required" && c.providerId === "plaid" ? <PlaidLinkButton mode="update" connectionId={c.id} label="Reconnect" className="btn btn-primary btn-sm" /> : c.status === "reauth_required" ? <form action={reconnectAction}><input type="hidden" name="id" value={c.id} /><Submit className="btn btn-primary btn-sm" pendingText="Reconnecting…">Reconnect</Submit></form> : <form action={syncAction}><input type="hidden" name="id" value={c.id} /><Submit className="btn btn-secondary btn-sm" pendingText="Syncing…">Sync now</Submit></form>}
                     </div>
                   )}
                 </div>

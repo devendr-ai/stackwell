@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { ChevronRight, FlaskConical, PencilLine } from "lucide-react";
+import { ChevronRight, FlaskConical, Link2, PencilLine } from "lucide-react";
 import { BankAvatar } from "@/components/bank";
 import { CardArt } from "@/components/card-art";
 import { Submit } from "@/components/client";
 import { Badge, Notice, PageHeader } from "@/components/ui";
 import { loadCards, loadPrograms } from "@/catalog/service";
 import { money0 } from "@/lib/format";
+import { plaidAllowedFor, plaidProvider } from "@/integrations/plaid";
 import { requireUser } from "@/lib/session";
 import { getWallet } from "@/services/wallet";
 import { addBankCardsAction } from "../../actions";
@@ -28,6 +29,7 @@ export default async function AddAccount({ searchParams }: { searchParams: Promi
           {banks.map((b) => (
             <li key={b.id}><Link href={`/accounts/add?bank=${b.id}`} className="card flex items-center gap-3 p-4 transition-transform hover:-translate-y-0.5"><BankAvatar name={b.name} /><span className="min-w-0 flex-1"><span className="block truncate font-semibold">{b.name}</span><span className="block text-[13px] text-muted">{b.count} card{b.count === 1 ? "" : "s"} in catalog</span></span><ChevronRight className="h-4 w-4 text-muted" /></Link></li>
           ))}
+          {plaidProvider.info.status === "available" && plaidAllowedFor(user.email) && <li><Link href="/connections/new?provider=plaid" className="card flex items-center gap-3 border-accent/40 p-4 transition-transform hover:-translate-y-0.5"><span aria-hidden className="grid h-11 w-11 place-items-center rounded-xl bg-good-soft text-good"><Link2 className="h-5 w-5" /></span><span className="min-w-0 flex-1"><span className="block font-semibold">Connect a bank with Plaid</span><span className="block text-[13px] text-muted">Sync balances, due dates, and transactions</span></span><ChevronRight className="h-4 w-4 text-muted" /></Link></li>}
           <li><Link href="/connections/new?provider=sandbox" className="card flex items-center gap-3 border-dashed p-4 transition-transform hover:-translate-y-0.5"><span aria-hidden className="grid h-11 w-11 place-items-center rounded-xl bg-warn-soft text-warn"><FlaskConical className="h-5 w-5" /></span><span className="min-w-0 flex-1"><span className="block font-semibold">Sandbox bank</span><span className="block text-[13px] text-muted">Try automatic sync with simulated data</span></span><ChevronRight className="h-4 w-4 text-muted" /></Link></li>
           <li><Link href="/wallet/add?tab=custom" className="card flex items-center gap-3 border-dashed p-4 transition-transform hover:-translate-y-0.5"><span aria-hidden className="grid h-11 w-11 place-items-center rounded-xl bg-accent-soft text-accent"><PencilLine className="h-5 w-5" /></span><span className="min-w-0 flex-1"><span className="block font-semibold">My bank is not listed</span><span className="block text-[13px] text-muted">Create a custom card with your own rates</span></span><ChevronRight className="h-4 w-4 text-muted" /></Link></li>
         </ul>
