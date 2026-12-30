@@ -92,7 +92,7 @@ export interface Recommendation {
 export const capKey = (r: Pick<EarningRule, "capGroup" | "key">) => r.capGroup ?? r.key;
 
 type Resolution =
-  | { state: "ok"; categories: string[] }
+  | { state: "ok"; categories: string[]; merchants?: string[]; exclusions?: string[] }
   | { state: "excluded"; reason: string }
   | { state: "unresolved"; reason: string };
 
@@ -120,7 +120,12 @@ export function resolveRule(rule: EarningRule, card: Pick<EngineCard, "selection
 
   // rotating
   const quarter = quarterOf(date);
-  const userConfirmed = card.activations[rule.key] === quarter;
+  const userConfirmed = card.activations[rule.key] === quarter || card.activations[`${rule.key}@${quarter}`] === quarter;
+  const cal = rule.calendar?.[quarter];
+  if (cal && (cal.categories.length || cal.merchants?.length)) {
+    if (rule.requiresActivation && !userConfirmed) return { state: "unresolved", reason: `${rule.multiplier}x on ${cal.title ?? "this quarter's categories"} for ${quarter} requires activation — activate with the issuer, then confirm in Stackwell` };
+    return { state: "ok", categories: cal.categories, merchants: cal.merchants, exclusions: cal.exclusions };
+  }
   if (rule.cycle === quarter && rule.categories.length > 0) {
     if (rule.requiresActivation && !userConfirmed) return { state: "unresolved", reason: `${rule.multiplier}x rotating categories for ${quarter} require activation — confirm you activated` };
     return { state: "ok", categories: rule.categories };
@@ -130,12 +135,13 @@ export function resolveRule(rule: EarningRule, card: Pick<EngineCard, "selection
   return { state: "unresolved", reason: `${rule.multiplier}x rotating categories for ${quarter} are not on file — enter this quarter's categories and confirm activation` };
 }
 
-function matches(rule: EarningRule, categories: string[], p: Purchase): boolean {
+function matches(rule: EarningRule, categories: string[], p: Purchase, extra?: { merchants?: string[]; exclusions?: string[] }): boolean {
   if (rule.channel === "issuer_portal" && !p.viaPortal) return false;
-  if (p.merchantId && rule.exclusions.includes(p.merchantId)) return false;
-  if (rule.exclusions.includes(p.category)) return false;
+  const exclusions = extra?.exclusions?.length ? [...rule.exclusions, ...extra.exclusions] : rule.exclusions;
+  if (p.merchantId && exclusions.includes(p.merchantId)) return false;
+  if (exclusions.includes(p.category)) return false;
   if (rule.kind === "base") return true;
-  if (p.merchantId && rule.merchants.includes(p.merchantId)) return true;
+  if (p.merchantId && (rule.merchants.includes(p.merchantId) || extra?.merchants?.includes(p.merchantId))) return true;
   return categories.some((c) => categoryCovers(c, p.category));
 }
 
@@ -143,7 +149,7 @@ function matches(rule: EarningRule, categories: string[], p: Purchase): boolean 
 export function ruleApplies(rule: EarningRule, card: Pick<EngineCard, "selections" | "activations">, p: Purchase): boolean {
   if (rule.kind === "base") return false;
   const r = resolveRule(rule, card, p.date);
-  return r.state === "ok" && matches(rule, r.categories, p);
+  return r.state === "ok" && matches(rule, r.categories, p, r);
 }
 
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "");
@@ -220,7 +226,7 @@ export function evaluateCard(card: EngineCard, p: Purchase, offers: EngineOffer[
       if (couldMatch && (rule.channel !== "issuer_portal" || p.viaPortal)) unresolved.push(res.reason);
       continue;
     }
-    if (!matches(rule, res.categories, p)) {
+    if (!matches(rule, res.categories, p, res)) {
       if (rule.channel === "issuer_portal" && !p.viaPortal && res.categories.some((c) => categoryCovers(c, p.category))) {
         exclusions.push(`${rule.multiplier}x applies only when booked through the issuer's travel portal — not counted.`);
       }

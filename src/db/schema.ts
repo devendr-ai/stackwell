@@ -278,8 +278,26 @@ export const offers = pgTable("offers", {
   externalId: text("external_id"),
   /** Last time the browser extension saw this offer on the issuer's page. */
   lastSeenAt: ts("last_seen_at"),
+  /** When it was added to the card; purchases count toward it from this date. */
+  activatedAt: ts("activated_at"),
+  /** Statement credit received for it, once matched from card activity (or entered). */
+  savedCents: integer("saved_cents"),
+  creditTxnId: text("credit_txn_id"),
   createdAt: createdAt(),
 }, (t) => [index("offers_user_idx").on(t.userId), uniqueIndex("offers_card_external").on(t.userCardId, t.externalId)]);
+
+/** Quarterly rotating categories refreshed from issuer feeds; overrides catalog/data/rotating.json. */
+export const rotatingQuarters = pgTable("rotating_quarters", {
+  catalogCardId: text("catalog_card_id").notNull(),
+  quarter: text("quarter").notNull(),
+  title: text("title").notNull(),
+  categories: jsonb("categories").$type<string[]>().notNull(),
+  merchants: jsonb("merchants").$type<string[]>().notNull().default([]),
+  exclusions: jsonb("exclusions").$type<string[]>().notNull().default([]),
+  activateFrom: date("activate_from"),
+  source: text("source").notNull(),
+  fetchedAt: ts("fetched_at").notNull().defaultNow(),
+}, (t) => [uniqueIndex("rotating_quarters_card_quarter").on(t.catalogCardId, t.quarter)]);
 
 /** Tokens the browser extension uses to send offers. Only a SHA-256 hash is stored; the token is shown once. */
 export const extensionTokens = pgTable("extension_tokens", {

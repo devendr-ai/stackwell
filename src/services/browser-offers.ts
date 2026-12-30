@@ -105,10 +105,10 @@ export async function syncBrowserOffers(userId: string, payload: SyncPayload, on
     if (prev) {
       // The bank's page is the truth for added / not added; a purchase the user marked as used stays used.
       const status = prev.status === "used" ? "used" : t.added ? "activated" : "available";
-      await db.update(s.offers).set({ ...fields, expiresOn: fields.expiresOn ?? prev.expiresOn, status }).where(eq(s.offers.id, prev.id));
+      await db.update(s.offers).set({ ...fields, expiresOn: fields.expiresOn ?? prev.expiresOn, status, ...(status === "activated" && !prev.activatedAt ? { activatedAt: now } : {}) }).where(eq(s.offers.id, prev.id));
       updated++;
     } else {
-      await db.insert(s.offers).values({ userId, userCardId: card.uc.id, source: "browser", externalId, status: t.added ? "activated" : "available", ...fields });
+      await db.insert(s.offers).values({ userId, userCardId: card.uc.id, source: "browser", externalId, status: t.added ? "activated" : "available", activatedAt: t.added ? now : null, ...fields });
       added++;
     }
   }

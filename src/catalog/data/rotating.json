@@ -1,0 +1,21 @@
+{
+  "about": "Quarterly 5% categories for rotating cards. Discover is refreshed daily from Discover's public feed; this file is the fallback and the source for Chase, which publishes its calendar on its website only.",
+  "checked": "2026-12-30",
+  "cards": {
+    "discover-it-cash-back": {
+      "issuer": "Discover",
+      "activateUrl": "https://www.discover.com/credit-cards/cashback-bonus/",
+      "quarters": {
+        "2026-Q4": { "title": "Restaurants, Entertainment and Utilities", "categories": ["dining", "entertainment", "utilities"], "merchants": [], "exclusions": [], "activateFrom": "2026-09-01", "source": "https://card.discover.com/cardissuer/public/rewards/offer/v1/offer-categories" },
+        "2027-Q1": { "title": "Grocery Stores, Home Improvement Stores and Department Stores", "categories": ["groceries", "home_improvement", "department_stores"], "merchants": [], "exclusions": ["walmart", "target"], "activateFrom": "2026-12-01", "source": "https://card.discover.com/cardissuer/public/rewards/offer/v1/offer-categories" }
+      }
+    },
+    "chase-freedom-flex": {
+      "issuer": "Chase",
+      "activateUrl": "https://www.chase.com/freedom",
+      "quarters": {
+        "2026-Q4": { "title": "Grocery stores (excluding Walmart and Target) and dining", "categories": ["groceries", "dining"], "merchants": [], "exclusions": ["walmart", "target"], "activateFrom": "2026-09-15", "source": "https://creditcards.chase.com/cash-back-credit-cards/freedom/flex" }
+      }
+    }
+  }
+}

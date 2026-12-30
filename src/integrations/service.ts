@@ -1,4 +1,5 @@
 import "server-only";
+import { reconcileOffers } from "@/services/offer-track";
 import { and, desc, eq, inArray, isNotNull } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { loadCards } from "@/catalog/service";
@@ -289,6 +290,8 @@ export async function syncConnection(connectionId: string, trigger: "manual" | "
     });
     await audit({ userId: conn.userId, actor: "system", action: "connection.sync_succeeded", entity: "connection", entityId: conn.id, meta: { trigger, ...stats } });
     if (provider === plaidProvider) await autoIdentifyPlaceholders(conn.userId);
+    // Offer credits arrive as card activity: mark the matching offers as used.
+    await reconcileOffers(conn.userId).catch((e) => console.error("offer reconcile failed", e));
     return { ok: true, retryable: false, stats };
   } catch (e) {
     const pe = e instanceof ProviderError ? e : new ProviderError("TRANSIENT", "Unexpected error during sync.");

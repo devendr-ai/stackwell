@@ -6,6 +6,8 @@ import { daysBetween, today } from "@/domain/dates";
 import { getSettings } from "@/services/accounts";
 import { benefitsOverview, listTrackers, renewals } from "@/services/benefits";
 import { offerSyncStatus, REFRESH_DAYS } from "@/services/browser-offers";
+import { rotatingStatus } from "@/services/rotating-status";
+import { cardValues } from "@/services/card-value";
 import { getWallet } from "@/services/wallet";
 import { emailTransport } from "./email";
 
@@ -78,9 +80,23 @@ export async function scanReminders(userId: string, on = today()): Promise<numbe
       if (b.status.daysLeft > (b.reminderDays ?? prefs.benefitLeadDays)) continue;
       await add({ category: "benefits", title: `${$(b.status.remainingCents)} of ${b.benefit.name} resets ${inDays(b.status.daysLeft)}`, body: `${b.item.displayName}: ${$(b.status.remainingCents)} unused for ${b.status.period.label}.`, link: "/benefits", dedupeKey: `benefit:${b.item.uc.id}:${b.benefit.key}:${b.status.period.end}` });
     }
-    for (const r of await renewals(userId, on)) {
-      if (!r.date || r.daysLeft == null || r.daysLeft > 30 || !r.item.card.annualFeeCents) continue;
-      await add({ category: "benefits", title: `${r.item.displayName} annual fee ${inDays(r.daysLeft)}`, body: `${$(r.item.card.annualFeeCents!)} annual fee is expected around ${r.date}, based on ${r.source === "bank" ? "last year's annual fee charge" : r.source === "manual" ? "the renewal date you entered" : "the open date you entered"}. A good time to review whether the card still earns its keep.`, link: `/wallet/${r.item.uc.id}`, dedupeKey: `renewal:${r.item.uc.id}:${r.date}` });
+    // Quarterly rotating 5%: remind to activate this quarter (at the start and again mid-quarter), and next quarter once activation opens.
+    for (const r of await rotatingStatus(userId, on)) {
+      const card = `${r.name}${r.last4 ? ` ••${r.last4}` : ""}`;
+      if (r.current.entry && !r.current.activated) {
+        const late = daysBetween(on, r.current.endsOn) <= 45;
+        await add({ category: "benefits", title: `Activate ${r.multiplier}% on ${card} for ${r.current.label}`, body: `${r.current.entry.title}. Not activated yet, so these purchases earn the base rate. Activate with ${r.issuerName}, then tap “I've activated” in Stackwell.`, link: "/benefits", dedupeKey: `rot${late ? "-late" : ""}:${r.cardId}:${r.current.quarter}` });
+      }
+      if (r.next.entry && !r.next.activated && r.next.canActivate) {
+        await add({ category: "benefits", title: `${r.next.label} ${r.multiplier}% categories are out for ${card}`, body: `${r.next.entry.title}. Activation is open now with ${r.issuerName}.`, link: "/benefits", dedupeKey: `rot-next:${r.cardId}:${r.next.quarter}` });
+      }
+    }
+    const due = (await renewals(userId, on)).filter((r) => r.date && r.daysLeft != null && r.daysLeft <= 30 && r.item.card.annualFeeCents);
+    const values = due.length ? new Map((await cardValues(userId, on)).map((v) => [v.cardId, v])) : new Map();
+    for (const r of due) {
+      const v = values.get(r.item.uc.id);
+      const verdict = !v || v.verdict === "too_early" ? "" : v.verdict === "keep" ? ` Over the last 12 months it gave back ${$(v.gotBackCents)}, more than the fee.` : ` Over the last 12 months it gave back ${$(v.gotBackCents)}, ${$(v.gapCents)} short of the fee: worth asking for a retention offer or a switch.`;
+      await add({ category: "benefits", title: `${r.item.displayName} annual fee ${inDays(r.daysLeft!)}`, body: `${$(r.item.card.annualFeeCents!)} annual fee is expected around ${r.date}, based on ${r.source === "bank" ? "last year's annual fee charge" : r.source === "manual" ? "the renewal date you entered" : "the open date you entered"}.${verdict}`, link: "/card-value", dedupeKey: `renewal:${r.item.uc.id}:${r.date}` });
     }
   }
   if (prefs.categories.bonuses) {

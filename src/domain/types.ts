@@ -35,6 +35,8 @@ export interface EarningRule extends Provenance {
   requiresActivation: boolean;
   /** Cycle the listed categories are valid for, e.g. "2026-Q4". */
   cycle?: string | null;
+  /** Rotating rules: categories per quarter ("2027-Q1") from the issuer's calendar. */
+  calendar?: Record<string, { title?: string; categories: string[]; merchants?: string[]; exclusions?: string[] }> | null;
   terms?: string | null;
   exclusions: string[];
 }

@@ -2,8 +2,9 @@ import "server-only";
 import { and, desc, eq, gte, inArray, lte } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { loadCards, loadPrograms } from "@/catalog/service";
-import { isKnownCategory } from "@/domain/categories";
-import { calendarStart, today } from "@/domain/dates";
+import { categoryCovers, isKnownCategory } from "@/domain/categories";
+import type { Calendar } from "@/domain/rotating";
+import { calendarStart, quarterOf, today } from "@/domain/dates";
 import { capKey, recommend, ruleApplies, type EngineCard, type EngineOffer, type Purchase } from "@/domain/engine";
 import { assertNoCardNumber, normalizeLast4 } from "@/domain/guards";
 import { findMerchant } from "@/domain/merchants";
@@ -11,6 +12,7 @@ import type { EarningRule, NormalizedCard, Program } from "@/domain/types";
 import { audit } from "@/lib/audit";
 import { NotFoundError, UserError } from "@/lib/errors";
 import { getSettings } from "./accounts";
+import { rotatingCalendars } from "./rotating";
 
 const s = schema;
 export type UserCardRow = typeof s.userCards.$inferSelect;
@@ -240,19 +242,59 @@ export function capUsage(item: Pick<WalletItem, "card" | "uc">, txns: TxnRow[], 
   return out;
 }
 
-export function toEngineCard(item: WalletItem, txns: TxnRow[], date: string): EngineCard {
-  return { id: item.uc.id, name: item.displayName, issuerName: item.card.issuerName, program: item.program, cpp: item.cpp, active: item.uc.isActive, rules: item.card.rules, selections: item.uc.selections, activations: item.uc.activations, capSpentCents: capUsage(item, txns, date) };
+/**
+ * "Top category" cards (Citi Custom Cash) earn their bonus on whichever eligible category you spend most on
+ * with that card each cycle. When you have not set it, use this card's spending this month (else the last 30 days).
+ */
+export function inferTopCategory(rule: EarningRule, cardId: string, txns: TxnRow[], date: string): string | null {
+  const monthStart = `${date.slice(0, 7)}-01`;
+  const d30 = new Date(Date.parse(`${date}T00:00:00Z`) - 30 * 86400000).toISOString().slice(0, 10);
+  for (const from of [monthStart, d30]) {
+    const totals = new Map<string, number>();
+    for (const t of txns) {
+      if (t.userCardId !== cardId || t.amountCents <= 0 || t.postedOn < from || t.postedOn > date) continue;
+      const opt = rule.choiceOptions.find((o) => categoryCovers(o, t.category));
+      if (opt) totals.set(opt, (totals.get(opt) ?? 0) + t.amountCents);
+    }
+    const top = [...totals.entries()].sort((a, b) => b[1] - a[1])[0];
+    if (top) return top[0];
+  }
+  return null;
+}
+
+export function toEngineCard(item: WalletItem, txns: TxnRow[], date: string, calendars: Record<string, Calendar> = {}): EngineCard {
+  const cal = item.uc.catalogCardId ? calendars[item.uc.catalogCardId] : undefined;
+  const rules = cal ? item.card.rules.map((r) => (r.kind === "rotating" ? { ...r, calendar: cal } : r)) : item.card.rules;
+  const selections = { ...item.uc.selections };
+  for (const r of item.card.rules) {
+    if (r.kind !== "top_category" || selections[r.key]?.length) continue;
+    const top = inferTopCategory(r, item.uc.id, txns, date);
+    if (top) selections[r.key] = [top];
+  }
+  return { id: item.uc.id, name: item.displayName, issuerName: item.card.issuerName, program: item.program, cpp: item.cpp, active: item.uc.isActive, rules, selections, activations: item.uc.activations, capSpentCents: capUsage(item, txns, date) };
 }
 
 export async function engineInputs(userId: string, date: string) {
   const db = await getDb();
-  const [wallet, settings, offerRows] = await Promise.all([getWallet(userId), getSettings(userId), db.select().from(s.offers).where(eq(s.offers.userId, userId))]);
-  const yearStart = calendarStart(date, "year");
+  const [wallet, settings, offerRows, calendars] = await Promise.all([getWallet(userId), getSettings(userId), db.select().from(s.offers).where(eq(s.offers.userId, userId)), rotatingCalendars()]);
+  // Year to date for cap usage, plus the last 35 days so "top category" cards can look at last month in January.
+  const ys = calendarStart(date, "year"), d35 = new Date(Date.parse(`${date}T00:00:00Z`) - 35 * 86400000).toISOString().slice(0, 10);
+  const yearStart = ys < d35 ? ys : d35;
   const ids = wallet.map((w) => w.uc.id);
   const txns = ids.length ? await db.select().from(s.transactions).where(and(eq(s.transactions.userId, userId), inArray(s.transactions.userCardId, ids), gte(s.transactions.postedOn, yearStart))) : [];
-  const cards = wallet.map((w) => toEngineCard(w, txns, date));
+  const cards = wallet.map((w) => toEngineCard(w, txns, date, calendars));
   const offers: EngineOffer[] = offerRows.map((o) => ({ id: o.id, cardId: o.userCardId, merchantId: o.merchantId, merchantName: o.merchant, rewardKind: o.rewardKind, rewardValue: o.rewardValue, maxRewardCents: o.maxRewardCents, minSpendCents: o.minSpendCents, expiresOn: o.expiresOn, status: o.status }));
   return { wallet, cards, offers, preference: settings.preference, settings };
+}
+
+/** Confirms the user activated a rotating bonus for a quarter (this quarter or the next one, ahead of time). */
+export async function confirmActivation(userId: string, id: string, ruleKey: string, quarter: string, on = today()) {
+  if (!/^\d{4}-Q[1-4]$/.test(quarter)) throw new UserError("Unknown quarter.");
+  const uc = await ownedCard(userId, id);
+  const db = await getDb();
+  const activations = { ...uc.activations, [`${ruleKey}@${quarter}`]: quarter, ...(quarter === quarterOf(on) ? { [ruleKey]: quarter } : {}) };
+  await db.update(s.userCards).set({ activations }).where(eq(s.userCards.id, id));
+  await audit({ userId, actor: "user", action: "rotating.activated", entity: "user_card", entityId: id, meta: { quarter } });
 }
 
 export async function recommendFor(userId: string, purchase: Purchase) {

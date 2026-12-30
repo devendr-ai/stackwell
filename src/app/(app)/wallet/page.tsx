@@ -30,7 +30,7 @@ export default async function WalletPage() {
 
   return (
     <>
-      <PageHeader icon={<Wallet />} title="Wallet" sub={`${active.length} active card${active.length === 1 ? "" : "s"}. Every value shows where it came from.`} actions={<><Link href="/accounts/add" className="btn btn-primary"><Plus className="h-4 w-4" /> Add card</Link></>} />
+      <PageHeader icon={<Wallet />} title="Wallet" sub={`${active.length} active card${active.length === 1 ? "" : "s"}. Every value shows where it came from.`} actions={<><Link href="/card-value" className="btn btn-secondary">Value & renewals</Link><Link href="/accounts/add" className="btn btn-primary"><Plus className="h-4 w-4" /> Add card</Link></>} />
       <section className="card mb-4 p-5 md:hidden" aria-label="Wallet overview">
         <dl className="grid grid-cols-3 gap-3">
           <div><dt className="text-[12.5px] text-muted">Balance</dt><dd className="display num text-xl font-bold">{withBal.length ? money0(balance) : "—"}</dd></div>

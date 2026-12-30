@@ -18,7 +18,7 @@ import { changePassword, deleteAccount, revokeAllSessions, updateSettings } from
 import { inferSpendingProfile } from "@/services/analytics";
 import { addExtraBenefit, createTracker, deleteBenefitUsage, deleteTracker, logBenefitUsage, removeExtraBenefit, setBenefitState, updateTracker } from "@/services/benefits";
 import { createOffer, deleteOffer, setOfferStatus, updateOfferFlags } from "@/services/offers";
-import { getWallet, identifyCard, mergeLinkedCard, addCatalogCard, addCustomCard, addManualTransaction, deleteManualTransaction, removeCard, setRuleSelection, updateCardDetails, updateManualSnapshot } from "@/services/wallet";
+import { confirmActivation, getWallet, identifyCard, mergeLinkedCard, addCatalogCard, addCustomCard, addManualTransaction, deleteManualTransaction, removeCard, setRuleSelection, updateCardDetails, updateManualSnapshot } from "@/services/wallet";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "");
 const on = (f: FormData, k: string) => f.get(k) === "on" || f.get(k) === "true";
@@ -274,6 +274,13 @@ export async function syncAction(f: FormData) {
 }
 
 /** Syncs every active bank connection, one after another. */
+export async function activateRotatingAction(f: FormData) {
+  await act(f, "/benefits", async (u) => {
+    await confirmActivation(u.id, str(f, "id"), str(f, "rule"), str(f, "quarter"));
+    return "Activation recorded. The 5% categories now count in recommendations for that quarter.";
+  });
+}
+
 export async function syncAllAction(f: FormData) {
   await act(f, "/accounts", async (u) => {
     const conns = (await listConnections(u.id)).filter((c) => c.status === "active");

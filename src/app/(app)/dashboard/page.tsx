@@ -16,6 +16,8 @@ import { requireUser } from "@/lib/session";
 import { benefitsOverview, listTrackers } from "@/services/benefits";
 import { rewardInsights, MIN_PURCHASES } from "@/services/insights";
 import { activity, weeklyInsights } from "@/services/activity";
+import { rotatingStatus } from "@/services/rotating-status";
+import { offerTracking } from "@/services/offer-track";
 import { WeeklyCard } from "@/components/weekly";
 import { HomeTabs } from "@/components/home-tabs";
 import { describeOfferReward, rankedOffers } from "@/services/offers";
@@ -29,8 +31,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const user = await requireUser();
   const on = today();
   const first = user.name.split(" ")[0];
-  const [{ wallet, cards, offers: engineOffers, preference }, offers, benefits, trackers, connections, txns, insights, weekly, recentActivity] = await Promise.all([
-    engineInputs(user.id, on), rankedOffers(user.id, { state: "open" }, on), benefitsOverview(user.id, on), listTrackers(user.id, on), listConnections(user.id), listTransactions(user.id, { from: addDays(on, -29), to: on }), rewardInsights(user.id, on), weeklyInsights(user.id, weekOffset, on), activity(user.id, addDays(on, -20), on, { skipBetter: true }),
+  const [{ wallet, cards, offers: engineOffers, preference }, offers, benefits, trackers, connections, txns, insights, weekly, recentActivity, rotating, track] = await Promise.all([
+    engineInputs(user.id, on), rankedOffers(user.id, { state: "open" }, on), benefitsOverview(user.id, on), listTrackers(user.id, on), listConnections(user.id), listTransactions(user.id, { from: addDays(on, -29), to: on }), rewardInsights(user.id, on), weeklyInsights(user.id, weekOffset, on), activity(user.id, addDays(on, -20), on, { skipBetter: true }), rotatingStatus(user.id, on), offerTracking(user.id, on),
   ]);
 
   if (wallet.length === 0) {
@@ -140,6 +142,9 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             Cards from this account show values from the last successful sync{c.lastSuccessAt ? ` (${dateShort(c.lastSuccessAt.toISOString().slice(0, 10))})` : " (none yet)"}. <Link className="underline" href="/accounts">Review account</Link>
           </Notice>
         ))}
+        {rotating.filter((r) => r.current.entry && !r.current.activated).map((r) => (
+          <Notice key={r.cardId} tone="warn" title={`Activate ${r.multiplier}% on ${r.name} for ${r.current.label}`}>{r.current.entry!.title}. Until you activate with {r.issuerName}, these purchases earn the base rate. <Link className="underline" href="/benefits">Activate now</Link></Notice>
+        ))}
         {hasSim && <Notice tone="warn">Some cards use <strong>simulated</strong> data from the sandbox bank. Totals include those values.</Notice>}
       </div>
 
@@ -147,7 +152,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         <Stat icon={<Wallet className="h-4 w-4" />} label="Total balance" value={withLimit.length ? money0(totalBalance) : "—"} sub={withLimit.length ? `${withLimit.length} card${withLimit.length === 1 ? "" : "s"} with balances` : "No balances on file yet"} />
         <Stat icon={<Percent className="h-4 w-4" />} label="Utilization" value={util == null ? "—" : `${util.toFixed(0)}%`} tone={util != null && util > 30 ? "warn" : undefined} sub={util == null ? "Add a balance and limit" : `${money0(totalLimit - totalBalance)} available`} />
         <Stat icon={<Gift className="h-4 w-4" />} label="Credits to use" value={money0(creditsLeft)} tone={creditsLeft > 0 ? "good" : undefined} sub={`${credits.length} credit${credits.length === 1 ? "" : "s"} available now`} />
-        <Stat icon={<Tag className="h-4 w-4" />} label="Open offers" value={offers.length} sub={`${offers.filter((o) => o.state === "activated").length} activated`} />
+        <Stat icon={<Tag className="h-4 w-4" />} label="Saved with offers" value={money0(track.summary.savedYearCents)} tone={track.summary.savedYearCents > 0 ? "good" : undefined} sub={`${track.summary.openOffers} open · ${money0(track.summary.offerValueCents)} available`} />
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">

@@ -1,12 +1,13 @@
-import { ExternalLink, RefreshCw, Tag } from "lucide-react";
+import { BadgeCheck, CalendarClock, ExternalLink, PiggyBank, RefreshCw, Tag, Wallet as WalletIcon } from "lucide-react";
+import { offerTracking, reconcileOffers } from "@/services/offer-track";
 import Link from "next/link";
 import { Submit } from "@/components/client";
-import { Back, Badge, Empty, Field, Notice, PageHeader, SourceBadge } from "@/components/ui";
+import { Back, Badge, Empty, Field, Notice, PageHeader, Progress, SourceBadge, Stat } from "@/components/ui";
 import { MerchantAvatar } from "@/components/visuals";
 import { daysBetween, today } from "@/domain/dates";
 import { listConnections } from "@/integrations/service";
 import { ISSUERS, issuerIdOf } from "@/domain/offer-text";
-import { ago, dateShort, inDays, money0 } from "@/lib/format";
+import { ago, dateShort, inDays, money, money0 } from "@/lib/format";
 import { offerSyncStatus } from "@/services/browser-offers";
 import { requireUser } from "@/lib/session";
 import { describeOfferReward, listOffers, rankedOffers, type OfferState } from "@/services/offers";
@@ -23,7 +24,8 @@ export default async function OffersPage({ searchParams }: { searchParams: Promi
   const user = await requireUser();
   const sp = await searchParams;
   const state = (STATES.find(([k]) => k === sp.state)?.[0] ?? "open") as OfferState | "all" | "open";
-  const [offers, all, wallet, connections, sync] = await Promise.all([rankedOffers(user.id, { q: sp.q, cardId: sp.card, state, favorites: sp.fav === "1" }), listOffers(user.id, { state: "all" }), getWallet(user.id), listConnections(user.id), offerSyncStatus(user.id)]);
+  await reconcileOffers(user.id).catch(() => undefined);
+  const [offers, all, wallet, connections, sync, track] = await Promise.all([rankedOffers(user.id, { q: sp.q, cardId: sp.card, state, favorites: sp.fav === "1" }), listOffers(user.id, { state: "all" }), getWallet(user.id), listConnections(user.id), offerSyncStatus(user.id), offerTracking(user.id)]);
   const on = today();
   const qs = new URLSearchParams(Object.entries(sp).filter(([k, v]) => v && k !== "add" && k !== "ok" && k !== "err") as [string, string][]);
   const back = `/offers${qs.size ? `?${qs}` : ""}`;
@@ -34,6 +36,12 @@ export default async function OffersPage({ searchParams }: { searchParams: Promi
   return (
     <>
       <PageHeader icon={<Tag />} title="Offers" sub="Card-linked merchant offers across your cards. Activated offers are included in best-card recommendations." />
+      <div className="mb-4 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+        <Stat icon={<Tag className="h-4 w-4" />} label="Open offers" value={track.summary.openOffers} sub={`${track.summary.addedOffers} added to your cards`} />
+        <Stat icon={<WalletIcon className="h-4 w-4" />} label="Offer value" value={money0(track.summary.offerValueCents)} sub="most you could get back" />
+        <Stat icon={<PiggyBank className="h-4 w-4" />} label="Saved with offers" value={money0(track.summary.savedYearCents)} tone={track.summary.savedYearCents > 0 ? "good" : undefined} sub={`this year · ${money0(track.summary.savedLifetimeCents)} all time`} />
+        <Stat icon={<CalendarClock className="h-4 w-4" />} label="Ending in 7 days" value={track.summary.endingSoon} tone={track.summary.endingSoon > 0 ? "warn" : undefined} sub="open offers" />
+      </div>
       <div className="mb-4 space-y-2">
         {sync.cards.length > 0 && (
           <section className="card p-5">
@@ -81,6 +89,15 @@ export default async function OffersPage({ searchParams }: { searchParams: Promi
             </form>
           </details>
 
+          {track.savings.length > 0 && (
+            <details className="card mb-6 p-4">
+              <summary className="flex cursor-pointer items-center gap-2 font-semibold"><PiggyBank className="h-4 w-4 text-good" /> Offer credits received <span className="num font-normal text-muted">· {money(track.summary.savedYearCents)} this year</span></summary>
+              <ul className="mt-3 divide-y divide-line text-sm">{track.savings.slice(0, 30).map((x, i) => (
+                <li key={i} className="flex items-center gap-3 py-2"><span className="w-16 shrink-0 text-muted">{dateShort(x.postedOn)}</span><span className="min-w-0 flex-1 truncate">{x.merchant}{!x.matched && <span className="text-muted"> · not matched to an offer</span>}</span><span className="num font-semibold text-good">{money(x.amountCents)}</span></li>))}
+              </ul>
+              <p className="mt-2 text-[12px] text-muted">Found in your synced card activity. Matched credits mark their offer as used automatically.</p>
+            </details>
+          )}
           <form className="mb-4 flex flex-wrap items-end gap-2" role="search">
             <label className="block"><span className="label">Search</span><input name="q" defaultValue={sp.q ?? ""} className="input w-48" placeholder="Merchant or terms" /></label>
             <label className="block"><span className="label">Card</span><select name="card" className="input w-auto" defaultValue={sp.card ?? ""}><option value="">All cards</option>{wallet.map((w) => <option key={w.uc.id} value={w.uc.id}>{w.displayName}</option>)}</select></label>
@@ -108,7 +125,14 @@ export default async function OffersPage({ searchParams }: { searchParams: Promi
                         {o.relevance.reason && <div className="mt-0.5 text-[12px] font-medium text-accent">{o.relevance.reason}</div>}
                         <div className="display mt-0.5 text-2xl font-bold leading-tight text-good">{describeOfferReward(o)}</div>
                         <div className="mt-1 text-[13px] text-muted">{[o.cardName, o.minSpendCents ? `min spend ${money0(o.minSpendCents)}` : null, o.expiresOn ? `${o.state === "expired" ? "expired" : "expires"} ${dateShort(o.expiresOn)}${open && left != null ? ` (${inDays(left)})` : ""}` : "no end date on file", o.usedOn ? `used ${dateShort(o.usedOn)}` : null].filter(Boolean).join(" · ")}</div>
-                        {o.terms && <p className="mt-1 text-[13px] text-muted">{o.terms}</p>}
+                        {(() => {
+                          const pr = track.progress.get(o.id);
+                          if (o.state === "used" && o.savedCents) return <div className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-good-soft px-2.5 py-1 text-[12.5px] font-semibold text-good"><BadgeCheck className="h-3.5 w-3.5" /> Credit posted {money(o.savedCents)}{o.usedOn ? ` · ${dateShort(o.usedOn)}` : ""}</div>;
+                          if (!pr || o.state !== "activated") return null;
+                          if (o.minSpendCents) return <div className="mt-2"><Progress pct={pr.pct ?? 0} tone={pr.qualified ? "good" : "warn"} label={`${o.merchant} offer progress`} /><div className="num mt-1 text-[12.5px] text-muted">{pr.qualified ? <span className="font-semibold text-good">Qualified: {money(pr.earnedCents)} credit expected</span> : <>Spent {money(pr.spentCents)} of {money(o.minSpendCents)}</>}{pr.purchases ? ` · ${pr.purchases} purchase${pr.purchases === 1 ? "" : "s"} since added` : " · no purchases yet"}</div></div>;
+                          return pr.purchases ? <div className="mt-2 text-[12.5px] font-semibold text-good">{money(pr.spentCents)} spent here since added · about {money(pr.earnedCents)} back expected</div> : null;
+                        })()}
+                        {o.terms && <p className="mt-1 line-clamp-2 text-[13px] text-muted">{o.terms}</p>}
                         </div>
                       </div>
                       <div className="mt-auto flex flex-wrap items-center gap-2">

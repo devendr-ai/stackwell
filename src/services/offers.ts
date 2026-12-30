@@ -34,7 +34,7 @@ export async function createOffer(userId: string, i: OfferInput) {
   const db = await getDb();
   const [row] = await db.insert(s.offers).values({
     userId, userCardId: i.userCardId, merchant: i.merchant.trim(), merchantId: findMerchant(i.merchant)?.id ?? null, rewardKind: i.rewardKind, rewardValue: i.rewardValue,
-    maxRewardCents: i.maxRewardCents, minSpendCents: i.minSpendCents, expiresOn: i.expiresOn, terms: i.terms || null, status: i.activated ? "activated" : "available", reminderDays: i.reminderDays, source: "manual",
+    maxRewardCents: i.maxRewardCents, minSpendCents: i.minSpendCents, expiresOn: i.expiresOn, terms: i.terms || null, status: i.activated ? "activated" : "available", activatedAt: i.activated ? new Date() : null, reminderDays: i.reminderDays, source: "manual",
   }).returning();
   await audit({ userId, actor: "user", action: "offer.created", entity: "offer", entityId: row.id, meta: { source: "manual", activated: i.activated } });
   return row;
@@ -55,7 +55,7 @@ export async function setOfferStatus(userId: string, id: string, status: OfferRo
   const row = await owned(userId, id);
   if (status !== "used" && offerState(row) === "expired") throw new UserError("This offer has expired.");
   const db = await getDb();
-  await db.update(s.offers).set({ status, usedOn: status === "used" ? today() : null }).where(eq(s.offers.id, id));
+  await db.update(s.offers).set({ status, usedOn: status === "used" ? today() : null, ...(status === "activated" && !row.activatedAt ? { activatedAt: new Date() } : {}), ...(status !== "used" ? { savedCents: null, creditTxnId: null } : {}) }).where(eq(s.offers.id, id));
   await audit({ userId, actor: "user", action: `offer.marked_${status}`, entity: "offer", entityId: id, meta: { source: row.source, recordedOnly: row.source === "manual" } });
 }
 

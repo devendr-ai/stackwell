@@ -1,4 +1,5 @@
 import "server-only";
+import { refreshRotating } from "@/services/rotating";
 import { eq, inArray, lt } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { syncConnection } from "@/integrations/service";
@@ -24,6 +25,7 @@ export const handlers: Record<string, JobHandler> = {
     return { created };
   },
   "email.deliver": async (payload) => ({ ...(await deliverEmail(String(payload.userId))) }),
+  "rotating.refresh": async () => ({ ...(await refreshRotating()) }),
   "maintenance.cleanup": async () => {
     const db = await getDb();
     const sessions = await db.delete(s.sessions).where(lt(s.sessions.expiresAt, new Date())).returning({ t: s.sessions.tokenHash });
@@ -47,6 +49,7 @@ export async function scheduleRecurring(now = new Date()) {
     if (await enqueue("email.deliver", { userId: u.id }, { key: `email-sweep:${u.id}:${bucket(now, 1)}` })) scheduled++;
   }
   if (await enqueue("maintenance.cleanup", {}, { key: `cleanup:${bucket(now, 24)}` })) scheduled++;
+  if (await enqueue("rotating.refresh", {}, { key: `rotating:${bucket(now, 24)}`, maxAttempts: 3 })) scheduled++;
   return scheduled;
 }
 

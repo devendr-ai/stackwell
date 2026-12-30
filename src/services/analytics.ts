@@ -5,6 +5,8 @@ import { evaluateCard, projectAnnual } from "@/domain/engine";
 import { usageHistory } from "./benefits";
 import { getSettings } from "./accounts";
 import { engineInputs, listTransactions } from "./wallet";
+import welcomeData from "@/catalog/data/welcome-offers.json";
+import { bonusEligibility, chase524, isBusiness, type Eligibility } from "@/domain/app-rules";
 
 export interface AnalyticsLine { cardId: string; cardName: string; isActive: boolean; spendCents: number; rewardsCents: number; benefitsCents: number; feeCents: number; netCents: number; txnCount: number; feeNote: string }
 
@@ -66,7 +68,10 @@ export async function inferSpendingProfile(userId: string, on = today()): Promis
 export interface DiscoveryRow {
   cardId: string; name: string; issuerName: string; programName: string; annualFeeCents: number | null; verification: string; lastReviewed: string | null;
   rewardsCents: number; incrementalCents: number; creditsCents: number; netIncrementalCents: number; topCategories: string[]; notes: string[];
+  welcome: (WelcomeOffer & { valueCents: number }) | null; firstYearCents: number; eligibility: Eligibility | null; business: boolean;
 }
+interface WelcomeOffer { bonus: number; unit: "points" | "miles" | "cash"; spendCents: number; months: number; text: string; source: string; checked: string }
+const WELCOME = (welcomeData as unknown as { offers: Record<string, WelcomeOffer> }).offers;
 
 /**
  * Card discovery: for each catalog card the user does not hold, the extra rewards it would add on top of the
@@ -74,10 +79,16 @@ export interface DiscoveryRow {
  * the ranking, because whether a credit is worth face value depends on the user.
  */
 export async function discoverCards(userId: string, on = today()) {
-  const [{ wallet, cards: engineCards }, settings, catalog, programs] = await Promise.all([engineInputs(userId, on), getSettings(userId), loadCards(), loadPrograms()]);
-  const profile = settings.spendingProfile;
-  const hasProfile = Object.values(profile).some((v) => v > 0);
+  const [{ wallet, cards: engineCards }, settings, catalog, programs, inferred] = await Promise.all([engineInputs(userId, on), getSettings(userId), loadCards(), loadPrograms(), inferSpendingProfile(userId, on)]);
+  // Use the spending you saved; if none, use your last 90 days of purchases so the ranking works without setup.
+  const saved = settings.spendingProfile;
+  const hasSaved = Object.values(saved).some((v) => v > 0);
+  const hasInferred = Object.values(inferred).some((v) => v > 0);
+  const profile = hasSaved ? saved : inferred;
+  const profileSource: "saved" | "transactions" | "none" = hasSaved ? "saved" : hasInferred ? "transactions" : "none";
+  const hasProfile = profileSource !== "none";
   const held = new Set(wallet.map((w) => w.uc.catalogCardId).filter(Boolean));
+  const heldCards = wallet.map((w) => ({ catalogCardId: w.uc.catalogCardId, name: w.displayName, issuerName: w.card.issuerName, openedOn: w.uc.openedOn, closedOn: w.uc.closedOn }));
   const progById = new Map(programs.map((p) => [p.id, p]));
 
   const currentBest = new Map<string, number>();
@@ -92,10 +103,16 @@ export async function discoverCards(userId: string, on = today()) {
     const gains = proj.byCategory.map((r) => ({ category: r.category, gain: Math.max(0, r.valueCents - (currentBest.get(r.category) ?? 0)) })).filter((g) => g.gain > 0).sort((a, b) => b.gain - a.gain);
     const incremental = gains.reduce((sum, g) => sum + g.gain, 0);
     const credits = c.benefits.filter((b) => b.amountCents && b.periodUnit && b.verification !== "expired" && b.verification !== "flagged").reduce((sum, b) => sum + b.amountCents! * ({ month: 12, quarter: 4, half: 2, year: 1 }[b.periodUnit!] / Math.max(1, b.periodCount)), 0);
+    const w = WELCOME[c.id];
+    const welcome = w ? { ...w, valueCents: Math.round(w.unit === "cash" ? w.bonus * 100 : w.bonus * cpp) } : null;
+    const eligibility = bonusEligibility({ id: c.id, name: c.name, issuerName: c.issuerName }, heldCards, on);
+    const bonusCounts = welcome && eligibility?.tone !== "stop";
+    const fee = c.annualFeeCents ?? 0;
     return {
       cardId: c.id, name: c.name, issuerName: c.issuerName, programName: program?.name ?? c.programId, annualFeeCents: c.annualFeeCents, verification: c.verification, lastReviewed: c.lastReviewed ?? null,
-      rewardsCents: proj.rewardsValueCents, incrementalCents: incremental, creditsCents: credits, netIncrementalCents: incremental - (c.annualFeeCents ?? 0), topCategories: gains.slice(0, 3).map((g) => g.category), notes: proj.notes,
+      rewardsCents: proj.rewardsValueCents, incrementalCents: incremental, creditsCents: credits, netIncrementalCents: incremental - fee, topCategories: gains.slice(0, 3).map((g) => g.category), notes: proj.notes,
+      welcome, firstYearCents: incremental - fee + (bonusCounts ? welcome!.valueCents : 0), eligibility, business: isBusiness(c.name),
     };
   }).sort((a, b) => b.netIncrementalCents - a.netIncrementalCents);
-  return { rows, hasProfile, profile, walletSize: wallet.length };
+  return { rows, hasProfile, profile, profileSource, inferred, walletSize: wallet.length, chase: chase524(heldCards, on) };
 }

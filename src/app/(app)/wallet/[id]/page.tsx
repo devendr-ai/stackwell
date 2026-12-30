@@ -1,3 +1,5 @@
+import { RotatingPanel } from "@/components/rotating-panel";
+import { rotatingStatus } from "@/services/rotating-status";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Submit } from "@/components/client";
@@ -21,6 +23,7 @@ const cents = (c: number | null) => (c == null ? "" : (c / 100).toFixed(2));
 export default async function CardPage({ params }: { params: Promise<{ id: string }> }) {
   const user = await requireUser();
   const { id } = await params;
+  const rotatingHere = (await rotatingStatus(user.id)).filter((x) => x.cardId === id);
   const item = await getWalletItem(user.id, id).catch((e) => { if (e instanceof NotFoundError) notFound(); throw e; });
   const { uc, card, program } = item;
   const on = today();
@@ -79,11 +82,12 @@ export default async function CardPage({ params }: { params: Promise<{ id: strin
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
-          <Panel title="Earning rules" sub={`${program.name} · valued at ${item.cpp}¢ per ${program.kind === "cash" ? "1% (face value)" : "point"}`} actions={<Link className="link text-sm" href="/settings#valuations">Adjust valuation</Link>}>
+          {rotatingHere.length > 0 && <RotatingPanel cards={rotatingHere} back={`/wallet/${uc.id}`} />}
+          <Panel id="rules" title="Earning rules" sub={`${program.name} · valued at ${item.cpp}¢ per ${program.kind === "cash" ? "1% (face value)" : "point"}`} actions={<Link className="link text-sm" href="/settings#valuations">Adjust valuation</Link>}>
             <ul className="divide-y divide-line">
               {card.rules.map((r) => {
                 const res = resolveRule(r, uc, on);
-                const needsPick = r.kind === "choice" || r.kind === "top_category" || r.kind === "rotating";
+                const needsPick = r.kind === "choice" || r.kind === "top_category" || (r.kind === "rotating" && !rotatingHere.some((x) => x.ruleKey === r.key && x.current.entry));
                 const options = r.kind === "rotating" ? (r.cycle === quarter && r.categories.length ? r.categories : CATEGORIES.filter((c) => c.id !== "other").map((c) => c.id)) : r.choiceOptions;
                 const picked = uc.selections[r.key] ?? [];
                 return (

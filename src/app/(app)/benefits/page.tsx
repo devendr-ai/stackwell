@@ -1,3 +1,5 @@
+import { RotatingPanel } from "@/components/rotating-panel";
+import { rotatingStatus } from "@/services/rotating-status";
 import { Gift } from "lucide-react";
 import Link from "next/link";
 import { Submit } from "@/components/client";
@@ -13,6 +15,7 @@ export const metadata = { title: "Benefits" };
 
 export default async function BenefitsPage({ searchParams }: { searchParams: Promise<{ hidden?: string }> }) {
   const user = await requireUser();
+  const rotating = await rotatingStatus(user.id);
   const showHidden = (await searchParams).hidden === "1";
   const on = today();
   const [all, trackers, wallet, history, fees] = await Promise.all([benefitsOverview(user.id, on), listTrackers(user.id, on), getWallet(user.id), usageHistory(user.id, { limit: 40 }), renewals(user.id, on)]);
@@ -32,6 +35,7 @@ export default async function BenefitsPage({ searchParams }: { searchParams: Pro
   return (
     <>
       <PageHeader icon={<Gift />} title="Benefits" sub="Statement credits, bonuses, and renewal dates. A credit is shown as available only when the terms on file support it." />
+      <div className="mb-6"><RotatingPanel cards={rotating} back="/benefits" /></div>
       <div className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Stat label="Available now" value={money0(remaining)} tone={remaining ? "good" : undefined} sub="unused credits this period" />
         <Stat label="Resetting within 14 days" value={soon.length} tone={soon.length ? "warn" : undefined} sub={soon.length ? `${money0(soon.reduce((s, b) => s + (b.status.remainingCents ?? 0), 0))} would be lost` : "nothing urgent"} />
