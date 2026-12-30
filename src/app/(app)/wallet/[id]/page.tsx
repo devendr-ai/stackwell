@@ -15,6 +15,10 @@ import { ago, dateShort, inDays, money, money0, num } from "@/lib/format";
 import { requireUser } from "@/lib/session";
 import { cardBenefits } from "@/services/benefits";
 import { getWallet, getWalletItem, listTransactions } from "@/services/wallet";
+import { cardValues } from "@/services/card-value";
+import { redemptions, verdictOf } from "@/domain/card-detail";
+import { VerdictStamp } from "@/components/verdict-stamp";
+import { PointsCalculator } from "@/components/points-calculator";
 import { identifyCardAction, mergeCardAction, addTxnAction, correctionAction, deleteTxnAction, removeCardAction, selectionAction, snapshotAction, toggleActiveAction, updateCardAction } from "../../actions";
 
 export const metadata = { title: "Card" };
@@ -42,7 +46,10 @@ export default async function CardPage({ params }: { params: Promise<{ id: strin
       <Submit className="btn btn-secondary" confirm="Merge into the card you chose? This synced copy will be removed and the bank link moves to that card.">Merge</Submit>
     </form>
   );
-  const [txns, revisions, catalog] = await Promise.all([listTransactions(user.id, { userCardId: uc.id, limit: 15 }), item.isCustom ? [] : cardRevisions(card.id), needsType ? searchCatalog("", 500) : []]);
+  const [txns, revisions, catalog, values] = await Promise.all([listTransactions(user.id, { userCardId: uc.id, limit: 15 }), item.isCustom ? [] : cardRevisions(card.id), needsType ? searchCatalog("", 500) : [], cardValues(user.id).catch(() => [])]);
+  const value = values.find((v) => v.cardId === uc.id) ?? null;
+  const feeCents = card.annualFeeCents ?? 0;
+  const verdict = verdictOf(value ?? { verdict: feeCents ? "too_early" : "no_fee", feeCents, gotBackCents: 0, gapCents: feeCents });
   const renewal = nextRenewal(uc.feeRenewsOn, uc.openedOn, on);
   const renewalSource = uc.feeRenewsOn ? (uc.feeRenewsSource === "bank" ? "from your bank's last annual fee charge" : "entered by you") : uc.openedOn ? "from the open date" : null;
   const benefits = cardBenefits(item);
@@ -82,6 +89,35 @@ export default async function CardPage({ params }: { params: Promise<{ id: strin
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
+          <div className="grid gap-6 2xl:grid-cols-2">
+            <Panel title="Annual fee" actions={feeCents > 0 ? <Link className="link text-sm" href="/card-value">All cards</Link> : undefined}>
+              <div className="flex items-start gap-4">
+                <div className="min-w-0 flex-1 text-sm">
+                  <p>{feeCents ? <>Your <strong>{money0(feeCents)}</strong> fee {renewal ? <>renews <strong className="text-accent">{dateShort(renewal)}</strong> ({inDays(daysBetween(on, renewal))}).</> : <>renews once a year. Add the open date below to see when.</>}</> : "This card has no annual fee."}</p>
+                  <p className="mt-3 font-semibold">{verdict.question} <span className={verdict.tone === "good" ? "text-good" : verdict.tone === "warn" ? "text-warn" : verdict.tone === "danger" ? "text-danger" : "text-muted"}>{verdict.answer}</span></p>
+                  <p className="mt-1 text-muted">{verdict.detail}</p>
+                </div>
+                <VerdictStamp verdict={verdict} />
+              </div>
+              {feeCents > 0 && value && (
+                <details className="group mt-3">
+                  <summary className="link cursor-pointer list-none text-sm font-semibold [&::-webkit-details-marker]:hidden"><span className="group-open:hidden">See the calculation ›</span><span className="hidden group-open:inline">Hide the calculation</span></summary>
+                  <dl className="num mt-2 space-y-1.5 rounded-xl bg-surface-2 p-3 text-sm">
+                    <div className="text-[12.5px] text-muted">Since {dateShort(value.from)}</div>
+                    {([["Credits you used", value.creditsCents], ["Card-linked offer savings", value.offerSavingsCents], ["Rewards above a 2% card", value.extraRewardsCents], ["Annual fee", -value.feeCents]] as [string, number][]).map(([l, c]) => (
+                      <div key={l} className="flex justify-between gap-3"><dt>{l}</dt><dd className={`font-semibold ${c < 0 ? "text-danger" : "text-good"}`}>{c < 0 ? "−" : "+"}{money0(Math.abs(c))}</dd></div>
+                    ))}
+                    <div className="text-[12px] text-muted">Rewards: earned {money0(value.earnedCents)} on {money0(value.spendCents)}; a no-fee 2% card would earn {money0(value.baselineCents)}.</div>
+                    <div className="flex justify-between gap-3 border-t border-line pt-2 font-bold"><dt>Net value</dt><dd className={value.netCents >= 0 ? "text-good" : "text-danger"}>{value.netCents < 0 ? "−" : "+"}{money0(Math.abs(value.netCents))}</dd></div>
+                  </dl>
+                </details>
+              )}
+            </Panel>
+            <Panel title={program.kind === "cash" ? "Rewards" : "Your points are worth"} actions={<Link className="link text-sm" href="/settings#valuations">Change value</Link>}>
+              {program.kind === "cash" ? <p className="text-sm text-muted">Cash back is worth its face value{uc.rewardBalance != null ? <>: <strong className="text-good">{money(uc.rewardBalance)}</strong> on hand</> : ""}.</p>
+                : <PointsCalculator redemptions={redemptions(program.id, program.kind, item.cpp)} points={uc.rewardBalance} unit={program.unitLabel} programName={program.name} />}
+            </Panel>
+          </div>
           {rotatingHere.length > 0 && <RotatingPanel cards={rotatingHere} back={`/wallet/${uc.id}`} />}
           <Panel id="rules" title="Earning rules" sub={`${program.name} · valued at ${item.cpp}¢ per ${program.kind === "cash" ? "1% (face value)" : "point"}`} actions={<Link className="link text-sm" href="/settings#valuations">Adjust valuation</Link>}>
             <ul className="divide-y divide-line">

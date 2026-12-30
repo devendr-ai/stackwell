@@ -1,3 +1,5 @@
+import { VerdictStamp } from "@/components/verdict-stamp";
+import { verdictOf } from "@/domain/card-detail";
 import Link from "next/link";
 import { Scale } from "lucide-react";
 import { CardArt } from "@/components/card-art";
@@ -46,9 +48,10 @@ export default async function CardValuePage() {
             const v = VERDICT[c.verdict];
             return (
               <li key={c.cardId} className="card p-5">
-                <div className="flex flex-wrap items-start gap-4">
+                <div className="relative flex flex-wrap items-start gap-4">
+                  <div className="absolute right-0 top-0 hidden sm:block"><VerdictStamp verdict={verdictOf(c)} size={76} /></div>
                   <Link href={`/wallet/${c.cardId}`} className="w-[120px] shrink-0"><CardArt id={c.catalogCardId} name={c.name} issuer={c.issuerName} last4={c.last4} size="fluid" /></Link>
-                  <div className="w-full min-w-0 sm:w-auto sm:flex-1">
+                  <div className="w-full min-w-0 sm:w-auto sm:flex-1 sm:pr-24">
                     <div className="flex flex-wrap items-center gap-2"><h2 className="display text-xl font-bold">{c.name}</h2><Badge tone={v.tone}>{v.label}</Badge></div>
                     <div className="text-sm text-muted">{money0(c.feeCents)} annual fee{c.renewsOn ? ` · renews ${dateShort(c.renewsOn)} (${inDays(c.daysToRenewal)})` : " · renewal date not set"}</div>
                     <div className="mt-3"><Progress pct={Math.min(100, (c.gotBackCents / c.feeCents) * 100)} tone={c.verdict === "keep" ? "good" : c.verdict === "close" ? "warn" : "danger"} label={`${c.name} value against fee`} /></div>
