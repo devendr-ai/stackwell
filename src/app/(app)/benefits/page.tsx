@@ -1,3 +1,5 @@
+import { BenefitTrackerSection } from "@/components/benefit-tracker";
+import { benefitTracker } from "@/services/benefit-tracker";
 import { RotatingPanel } from "@/components/rotating-panel";
 import { rotatingStatus } from "@/services/rotating-status";
 import { Gift } from "lucide-react";
@@ -18,7 +20,7 @@ export default async function BenefitsPage({ searchParams }: { searchParams: Pro
   const rotating = await rotatingStatus(user.id);
   const showHidden = (await searchParams).hidden === "1";
   const on = today();
-  const [all, trackers, wallet, history, fees] = await Promise.all([benefitsOverview(user.id, on), listTrackers(user.id, on), getWallet(user.id), usageHistory(user.id, { limit: 40 }), renewals(user.id, on)]);
+  const [all, trackers, wallet, history, fees, tracker] = await Promise.all([benefitsOverview(user.id, on), listTrackers(user.id, on), getWallet(user.id), usageHistory(user.id, { limit: 40 }), renewals(user.id, on), benefitTracker(user.id, on)]);
   if (!wallet.length) return (<><PageHeader icon={<Gift />} title="Benefits" /><Empty art="benefits" title="Add a card first" action={<Link href="/wallet/add" className="btn btn-primary">Add a card</Link>}>Credits, bonuses, and renewal dates are tracked per card.</Empty></>);
 
   const views = all.filter((b) => showHidden || !b.hidden);
@@ -36,6 +38,7 @@ export default async function BenefitsPage({ searchParams }: { searchParams: Pro
     <>
       <PageHeader icon={<Gift />} title="Benefits" sub="Statement credits, bonuses, and renewal dates. A credit is shown as available only when the terms on file support it." />
       <div className="mb-6"><RotatingPanel cards={rotating} back="/benefits" /></div>
+      <BenefitTrackerSection t={tracker} />
       <div className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Stat label="Available now" value={money0(remaining)} tone={remaining ? "good" : undefined} sub="unused credits this period" />
         <Stat label="Resetting within 14 days" value={soon.length} tone={soon.length ? "warn" : undefined} sub={soon.length ? `${money0(soon.reduce((s, b) => s + (b.status.remainingCents ?? 0), 0))} would be lost` : "nothing urgent"} />
@@ -47,7 +50,7 @@ export default async function BenefitsPage({ searchParams }: { searchParams: Pro
         {wallet.map((w) => {
           const mine = views.filter((b) => b.item.uc.id === w.uc.id);
           return (
-            <Panel key={w.uc.id} title={<Link href={`/wallet/${w.uc.id}`} className="hover:underline">{w.displayName}</Link>} sub={`${w.card.issuerName}${w.uc.openedOn ? ` · opened ${dateShort(w.uc.openedOn)}` : " · open date not set"}${w.uc.isActive ? "" : " · inactive"}`} actions={!w.isCustom && <VerifyBadge verification={w.card.verification} lastReviewed={w.card.lastReviewed} />}>
+            <Panel key={w.uc.id} id={`card-${w.uc.id}`} className="scroll-mt-20" title={<Link href={`/wallet/${w.uc.id}`} className="hover:underline">{w.displayName}</Link>} sub={`${w.card.issuerName}${w.uc.openedOn ? ` · opened ${dateShort(w.uc.openedOn)}` : " · open date not set"}${w.uc.isActive ? "" : " · inactive"}`} actions={!w.isCustom && <VerifyBadge verification={w.card.verification} lastReviewed={w.card.lastReviewed} />}>
               {mine.length === 0 && <p className="mb-3 text-sm text-muted">No benefits on file for this card.</p>}
               <ul className="divide-y divide-line">
                 {mine.map(({ benefit: b, status: s, enrolled, hidden, reminderDays, isUserAdded }) => (

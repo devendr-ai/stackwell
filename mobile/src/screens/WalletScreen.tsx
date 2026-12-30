@@ -6,6 +6,7 @@ import type { CardDetail } from "../types";
 import { Bar, Card, CardImage, ErrorBox, Loading, money, money0, s, shortDate } from "../ui";
 import { C } from "../theme";
 import { useData } from "../useData";
+import { BenefitsTracker } from "./BenefitsTracker";
 
 const TONE = { good: [C.good, C.goodSoft], warn: [C.warn, C.warnSoft], danger: [C.danger, C.dangerSoft], neutral: [C.muted, C.surface2] } as const;
 const longDate = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
@@ -16,6 +17,7 @@ export function WalletScreen() {
   const { width } = useWindowDimensions();
   const [index, setIndex] = useState(0);
   const [tab, setTab] = useState<"details" | "balance">("details");
+  const [view, setView] = useState<"cards" | "tracker">("cards");
   const hero = useRef<ComponentRef<typeof FlatList<CardDetail>>>(null);
   const strip = useRef<ComponentRef<typeof ScrollView>>(null);
 
@@ -30,11 +32,28 @@ export function WalletScreen() {
     strip.current?.scrollTo({ x: Math.max(0, next * 72 - width / 2 + 36), animated: true });
   };
   const pageW = width - 32;
+  const toggle = (
+    <View style={{ flexDirection: "row", gap: 8, paddingHorizontal: 16, paddingTop: 4 }} accessibilityRole="tablist">
+      {([["cards", "My cards"], ["tracker", "Benefits tracker"]] as const).map(([k, l]) => (
+        <Pressable key={k} onPress={() => setView(k)} accessibilityRole="tab" accessibilityState={{ selected: view === k }}
+          style={{ paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: view === k ? C.ink : C.surface, borderWidth: view === k ? 0 : 1, borderColor: C.line }}>
+          <Text style={{ fontWeight: "700", color: view === k ? "#fff" : C.ink }}>{l}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+  if (view === "tracker") return (
+    <ScrollView key="tracker" contentContainerStyle={{ paddingBottom: 120, gap: 12 }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={reload} tintColor={C.accent} />}>
+      {toggle}
+      <View style={{ paddingHorizontal: 16 }}><BenefitsTracker onManage={(id) => { const n = data.findIndex((d) => d.id === id); if (n >= 0) setIndex(n); setTab("details"); setView("cards"); }} /></View>
+    </ScrollView>
+  );
 
   return (
-    <ScrollView contentContainerStyle={{ paddingBottom: 120 }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={reload} tintColor={C.accent} />}>
+    <ScrollView key="cards" contentContainerStyle={{ paddingBottom: 120 }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={reload} tintColor={C.accent} />}>
+      {toggle}
       {data.length > 1 && (
-        <ScrollView ref={strip} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 12, gap: 8 }}>
+        <ScrollView ref={strip} horizontal showsHorizontalScrollIndicator={false} contentOffset={{ x: Math.max(0, i * 72 - width / 2 + 36), y: 0 }} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 12, gap: 8 }}>
           {data.map((d, n) => (
             <Pressable key={d.id} onPress={() => go(n)} accessibilityRole="tab" accessibilityState={{ selected: n === i }} accessibilityLabel={d.name}
               style={{ padding: 3, borderRadius: 9, borderWidth: 2, borderColor: n === i ? C.accent : "transparent", opacity: n === i ? 1 : 0.6 }}>
@@ -46,7 +65,7 @@ export function WalletScreen() {
       )}
 
       <View>
-        <FlatList ref={hero} data={data} horizontal pagingEnabled showsHorizontalScrollIndicator={false} keyExtractor={(d) => d.id}
+        <FlatList ref={hero} data={data} horizontal pagingEnabled initialScrollIndex={i} showsHorizontalScrollIndicator={false} keyExtractor={(d) => d.id}
           getItemLayout={(_, n) => ({ length: width, offset: width * n, index: n })}
           onMomentumScrollEnd={(e) => { const n = Math.round(e.nativeEvent.contentOffset.x / width); if (n !== i) { setIndex(n); strip.current?.scrollTo({ x: Math.max(0, n * 72 - width / 2 + 36), animated: true }); } }}
           renderItem={({ item }) => <View style={{ width, alignItems: "center", paddingVertical: 16 }}><CardImage uri={item.image} name={item.name} width={Math.min(300, width - 96)} /></View>} />

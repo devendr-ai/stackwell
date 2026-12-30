@@ -39,3 +39,9 @@ export interface DoNextItem {
   key: string; kind: "reconnect" | "activate" | "credit" | "bonus" | "renewal" | "offer"; title: string; detail: string; valueCents: number | null; daysLeft: number | null; hideable: boolean;
   action: { label: string; href: string; external: boolean; tab: "offers" | "wallet" | null; query: string | null };
 }
+
+export interface Worth { tone: "good" | "warn" | "danger" | "neutral"; answer: string; line: string }
+export interface BenefitTracker {
+  cards: { cardId: string; name: string; image: string | null; feeCents: number; redeemedCents: number; estValueCents: number; usableCents: number; deadline: string; renewsKnown: boolean; autoTracked: boolean; hasCredits: boolean; worth: Worth }[];
+  total: { redeemedCents: number; estValueCents: number; feeCents: number; behindCount: number; feeCards: number; line: string; tone: Worth["tone"] };
+}
