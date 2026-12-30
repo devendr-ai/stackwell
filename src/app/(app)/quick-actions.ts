@@ -5,7 +5,7 @@ import { nearbyBest, quickBest, type NearbyPlace, type QuickAnswer, type QuickSu
 export type { NearbyPlace, QuickAnswer, QuickCard, QuickSuggestion } from "@/services/quick";
 
 /** Suggestions and the best cards for what the user typed in the ⌘K bar. Read-only. */
-export async function quickBestCard(input: string, pick?: { kind: "merchant" | "category"; id: string }): Promise<{ suggestions: QuickSuggestion[]; answer: QuickAnswer | null }> {
+export async function quickBestCard(input: string, pick?: { kind: "merchant" | "category" | "history"; id: string }): Promise<{ suggestions: QuickSuggestion[]; answer: QuickAnswer | null }> {
   const user = await requireUser();
   return quickBest(user.id, input, pick);
 }

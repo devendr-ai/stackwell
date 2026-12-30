@@ -2,32 +2,44 @@ import "server-only";
 import { merchantLogoUrl } from "@/catalog/brand-logos";
 import { cardImageUrl } from "@/catalog/card-images";
 import { CATEGORIES, categoryLabel } from "@/domain/categories";
-import { today } from "@/domain/dates";
+import { addDays, today } from "@/domain/dates";
 import { findMerchant, merchantById, searchMerchants } from "@/domain/merchants";
 import { rate } from "@/lib/describe";
 import { recommend } from "@/domain/engine";
+import { categoryFromName, historyCategory, historyStores } from "@/domain/merchant-guess";
 import { overpassQuery, toPlaces, type OsmElement } from "@/domain/places";
-import { engineInputs, recommendFor } from "@/services/wallet";
+import { engineInputs, listTransactions, recommendFor } from "@/services/wallet";
 
-export interface QuickSuggestion { kind: "merchant" | "category"; id: string; label: string; sub: string; logo: string | null }
+export interface QuickSuggestion { kind: "merchant" | "category" | "history"; id: string; label: string; sub: string; logo: string | null }
 export interface QuickCard { cardId: string; name: string; issuer: string; last4: string | null; image: string | null; rateLabel: string; effectivePct: number; valueCents: number; ruleLabel: string }
-export interface QuickAnswer { query: string; where: string; merchantName: string | null; category: string; guessed: boolean; amountCents: number; cards: QuickCard[] }
+export interface QuickAnswer { query: string; where: string; merchantName: string | null; basis: "merchant" | "history" | "name" | "category" | "unknown"; basisNote: string | null; category: string; guessed: boolean; amountCents: number; cards: QuickCard[] }
 
 /** Suggestions and the best cards for what the user typed in the ⌘K bar. Read-only. */
-export async function quickBest(userId: string, input: string, pick?: { kind: "merchant" | "category"; id: string }): Promise<{ suggestions: QuickSuggestion[]; answer: QuickAnswer | null }> {
+export async function quickBest(userId: string, input: string, pick?: { kind: "merchant" | "category" | "history"; id: string }): Promise<{ suggestions: QuickSuggestion[]; answer: QuickAnswer | null }> {
   const user = { id: userId };
   const q = input.trim().slice(0, 80);
   if (!q && !pick) return { suggestions: [], answer: null };
 
   const lower = q.toLowerCase();
+  const history = (await listTransactions(user.id, { from: addDays(today(), -400), to: today(), limit: 5000 })).map((t) => ({ merchant: t.merchant, category: t.category, amountCents: t.amountCents }));
+  const known = searchMerchants(q, 5);
+  const fromHistory = historyStores(q, history).filter((h) => !known.some((k) => findMerchant(h.merchant)?.id === k.id));
   const suggestions: QuickSuggestion[] = [
-    ...searchMerchants(q, 5).map((m) => ({ kind: "merchant" as const, id: m.id, label: m.name, sub: categoryLabel(m.category), logo: merchantLogoUrl(m.name) })),
+    ...known.map((m) => ({ kind: "merchant" as const, id: m.id, label: m.name, sub: categoryLabel(m.category), logo: merchantLogoUrl(m.name) })),
+    ...fromHistory.map((h) => ({ kind: "history" as const, id: h.merchant, label: h.merchant, sub: `You shop here · ${categoryLabel(h.category).split(" (")[0]}`, logo: null })),
     ...CATEGORIES.filter((c) => lower.length >= 2 && c.label.toLowerCase().includes(lower)).slice(0, 3).map((c) => ({ kind: "category" as const, id: c.id, label: c.label, sub: "Category", logo: null })),
   ];
 
-  const merchant = pick?.kind === "merchant" ? merchantById(pick.id) : pick?.kind === "category" ? undefined : findMerchant(q);
-  const category = pick?.kind === "category" ? pick.id : merchant?.category ?? (suggestions[0]?.kind === "category" ? suggestions[0].id : "other");
-  const guessed = !merchant && !pick && suggestions[0]?.kind !== "category";
+  const merchant = pick?.kind === "merchant" ? merchantById(pick.id) : pick ? undefined : findMerchant(q);
+  // Not a known store: use how your bank categorized purchases there, then clue words in the name.
+  const hist = !merchant && pick?.kind !== "category" ? historyCategory(pick?.kind === "history" ? pick.id : q, history) : null;
+  const clue = !merchant && !hist && !pick ? categoryFromName(q) : null;
+  const catSuggestion = !merchant && !hist && !clue && !pick && suggestions[0]?.kind === "category" ? suggestions[0].id : null;
+  const category = pick?.kind === "category" ? pick.id : merchant?.category ?? hist?.category ?? clue ?? catSuggestion ?? "other";
+  const basis: QuickAnswer["basis"] = merchant ? "merchant" : hist ? "history" : clue ? "name" : pick?.kind === "category" || catSuggestion ? "category" : "unknown";
+  const basisNote = basis === "history" ? `From your ${hist!.count} past purchase${hist!.count === 1 ? "" : "s"} at ${hist!.merchant}, which your bank coded as ${categoryLabel(category).split(" (")[0].toLowerCase()}.`
+    : basis === "name" ? `Guessed from the name: ${categoryLabel(category).split(" (")[0].toLowerCase()}. Pick a category if that's wrong.` : null;
+  const guessed = basis === "unknown";
   const amountCents = 10000;
   const { wallet, result } = await recommendFor(user.id, { amountCents, category, merchantId: merchant?.id ?? null, merchantName: merchant?.name ?? null, date: today() });
   const byId = new Map(wallet.map((w) => [w.uc.id, w]));
@@ -38,7 +50,7 @@ export async function quickBest(userId: string, input: string, pick?: { kind: "m
       rateLabel: rate(e.segments[0]?.multiplier ?? 0, e.programKind), effectivePct: e.effectiveRatePct, valueCents: e.totalValueCents, ruleLabel: e.appliedRuleLabel,
     };
   });
-  return { suggestions, answer: { query: q, merchantName: merchant?.name ?? null, where: merchant?.name ?? (pick?.kind === "category" ? categoryLabel(category) : q), category, guessed, amountCents, cards } };
+  return { suggestions, answer: { query: q, merchantName: merchant?.name ?? null, basis, basisNote, where: merchant?.name ?? (pick?.kind === "category" ? categoryLabel(category) : pick?.kind === "history" ? pick.id : q), category, guessed, amountCents, cards } };
 }
 
 export interface NearbyPlace { id: string; name: string; categoryLabel: string; category: string; distanceM: number; card: { name: string; image: string | null; issuer: string; last4: string | null; effectivePct: number } | null }
@@ -81,4 +93,15 @@ export async function nearbyBest(userId: string, latIn: number, lonIn: number): 
       return { id: p.id, name: p.name, category: p.category, categoryLabel: categoryLabel(p.category), distanceM: p.distanceM, card: best ? { name: best.cardName, image: cardImageUrl(w?.uc.catalogCardId), issuer: best.issuerName, last4: w?.uc.last4 ?? null, effectivePct: best.effectiveRatePct } : null };
     }),
   };
+}
+
+/** Best card page: when a typed store isn't known, take its category from your purchases or its name. */
+export async function improveGuess<T extends { merchant: unknown; merchantText: string; category: string; categoryGuessed: boolean; guessNote?: string | null }>(userId: string, p: T): Promise<T> {
+  if (!p.categoryGuessed || !p.merchantText) return p;
+  const history = (await listTransactions(userId, { from: addDays(today(), -400), to: today(), limit: 5000 })).map((t) => ({ merchant: t.merchant, category: t.category, amountCents: t.amountCents }));
+  const hist = historyCategory(p.merchantText, history);
+  if (hist) return { ...p, category: hist.category, categoryGuessed: false, guessNote: `Using your ${hist.count} past purchase${hist.count === 1 ? "" : "s"} at ${hist.merchant}, which your bank coded as ${categoryLabel(hist.category).split(" (")[0].toLowerCase()}.` };
+  const clue = categoryFromName(p.merchantText);
+  if (clue) return { ...p, category: clue, categoryGuessed: false, guessNote: `Guessed from the name: ${categoryLabel(clue).split(" (")[0].toLowerCase()}. Pick a category below if that's wrong.` };
+  return p;
 }

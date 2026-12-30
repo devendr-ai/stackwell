@@ -13,7 +13,7 @@ import { recommendFor } from "@/services/wallet";
 
 export interface RecQuery { merchant?: string; host?: string; category?: string; amount?: string; portal?: string }
 
-export interface ParsedQuery { merchant: Merchant | undefined; merchantText: string; category: string; categoryGuessed: boolean; amountCents: number; viaPortal: boolean; hasQuery: boolean }
+export interface ParsedQuery { merchant: Merchant | undefined; merchantText: string; category: string; categoryGuessed: boolean; guessNote?: string | null; amountCents: number; viaPortal: boolean; hasQuery: boolean }
 
 export function parseQuery(q: RecQuery): ParsedQuery {
   const merchantText = (q.merchant || q.host || "").trim().slice(0, 80);
@@ -92,6 +92,7 @@ export function RecommendationView({ result, parsed, compact, wallet = [] }: { r
   };
   return (
     <div className="space-y-4">
+      {parsed.guessNote && <Notice tone="info">{parsed.guessNote}</Notice>}
       {parsed.categoryGuessed && <Notice tone="warn">We do not recognize “{parsed.merchantText}”, so this uses the <strong>Everything else</strong> category. Pick a category for a better answer.</Notice>}
       <div className="flex items-center gap-3">
         <CategoryIcon id={parsed.category} size="lg" />

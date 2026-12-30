@@ -7,5 +7,5 @@ export async function GET(req: NextRequest) {
   const u = new URL(req.url);
   const kind = u.searchParams.get("kind");
   const id = u.searchParams.get("id");
-  return mobileRoute(req, (userId) => quickBest(userId, u.searchParams.get("q") ?? "", (kind === "merchant" || kind === "category") && id ? { kind, id } : undefined));
+  return mobileRoute(req, (userId) => quickBest(userId, u.searchParams.get("q") ?? "", (kind === "merchant" || kind === "category" || kind === "history") && id ? { kind, id } : undefined));
 }

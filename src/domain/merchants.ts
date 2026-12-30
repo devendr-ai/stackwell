@@ -1,4 +1,6 @@
 /** Small first-party merchant directory used for search, domain lookup, and merchant-specific rules. Names are used only to identify the merchant; no logos or third-party assets. */
+import { MORE_MERCHANTS } from "./merchants-more";
+
 export interface Merchant { id: string; name: string; category: string; domains: string[]; aliases?: string[] }
 
 const m = (id: string, name: string, category: string, domains: string[], aliases: string[] = []): Merchant => ({ id, name, category, domains, aliases });
@@ -79,6 +81,9 @@ export const MERCHANTS: Merchant[] = [
   m("staples", "Staples", "office_supplies", ["staples.com"]),
 ];
 
+// Regional chains and more brands.
+MERCHANTS.push(...MORE_MERCHANTS.filter((x) => !MERCHANTS.some((y) => y.id === x.id)));
+
 const byId = new Map(MERCHANTS.map((x) => [x.id, x]));
 export const merchantById = (id: string | null | undefined) => (id ? byId.get(id) : undefined);
 
@@ -97,7 +102,13 @@ export function findMerchant(input: string): Merchant | undefined {
   if (!q) return undefined;
   return (
     MERCHANTS.find((x) => norm(x.name) === q || x.id.replace(/_/g, " ") === q) ??
-    MERCHANTS.find((x) => q.length >= 3 && (norm(x.name).startsWith(q) || q.startsWith(norm(x.name)) || (x.aliases ?? []).some((a) => q.includes(norm(a)))))
+    // "FRED-MEYER #0123" → Fred Meyer; a short name only matches as a whole word ("Max" must not match "Maximilien").
+    MERCHANTS.find((x) => {
+      if (q.length < 3) return false;
+      const n = norm(x.name);
+      const word = (hay: string, needle: string) => hay === needle || hay.startsWith(needle + " ") || (needle.length >= 6 && hay.startsWith(needle));
+      return word(q, n) || (q.length >= 4 && n.startsWith(q)) || (x.aliases ?? []).some((a) => { const na = norm(a); return na.length >= 4 ? q.includes(na) : word(q, na); });
+    })
   );
 }
 

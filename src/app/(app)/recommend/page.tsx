@@ -14,6 +14,7 @@ import { recommend } from "@/domain/engine";
 import { pct } from "@/lib/format";
 import { requireUser } from "@/lib/session";
 import { engineInputs } from "@/services/wallet";
+import { improveGuess } from "@/services/quick";
 
 export const metadata = { title: "Best card" };
 
@@ -22,7 +23,7 @@ const LIST = ["dining", "groceries", "gas", "travel", "flights", "hotels", "onli
 export default async function RecommendPage({ searchParams }: { searchParams: Promise<RecQuery & { view?: string }> }) {
   const user = await requireUser();
   const sp = await searchParams;
-  const parsed = parseQuery(sp);
+  const parsed = await improveGuess(user.id, parseQuery(sp));
   const data = parsed.hasQuery ? await runRecommendation(user.id, parsed) : null;
   const view = sp.view === "location" ? "location" : "category";
   const base = process.env.APP_URL || "http://localhost:3000";

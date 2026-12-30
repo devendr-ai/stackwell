@@ -137,6 +137,7 @@ export function CommandBar() {
                   <div className="mt-1 text-[13px] text-muted">Earns on {best.ruleLabel}</div>
                 </div>
               </div>
+              {answer.basisNote && <p className="mt-3 rounded-lg bg-info-soft px-3 py-2 text-[13px] text-info">{answer.basisNote}</p>}
               {answer.guessed && <p className="mt-3 rounded-lg bg-warn-soft px-3 py-2 text-[13px] text-warn">We don&apos;t recognize “{answer.query}”, so this uses the Everything else category.</p>}
               {answer.cards.length > 1 && (
                 <ol className="mt-4 space-y-1.5 border-t border-line pt-3 text-sm">

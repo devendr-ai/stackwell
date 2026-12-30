@@ -6,9 +6,9 @@ export interface Home {
   recent: { id: string; merchant: string; logo: string | null; last4: string | null; card: string; amountCents: number; postedOn: string; ratePct: number | null }[];
   best: { category: string; label: string; card: string | null; image: string | null; ratePct: number | null }[];
 }
-export interface Suggestion { kind: "merchant" | "category"; id: string; label: string; sub: string; logo: string | null }
+export interface Suggestion { kind: "merchant" | "category" | "history"; id: string; label: string; sub: string; logo: string | null }
 export interface QuickCard { cardId: string; name: string; issuer: string; last4: string | null; image: string | null; rateLabel: string; effectivePct: number; valueCents: number; ruleLabel: string }
-export interface Answer { query: string; where: string; merchantName: string | null; category: string; guessed: boolean; amountCents: number; cards: QuickCard[] }
+export interface Answer { query: string; where: string; merchantName: string | null; basis: string; basisNote: string | null; category: string; guessed: boolean; amountCents: number; cards: QuickCard[] }
 export interface CategoryBest { category: string; label: string; ranked: { name: string; last4: string | null; image: string | null; multiplier: number; cash: boolean; cpp: number; ratePct: number; rule: string }[] }
 export interface Offer {
   id: string; merchant: string; logo: string | null; reward: string; card: string; state: string; expiresOn: string | null; minSpendCents: number | null;
