@@ -16,7 +16,7 @@ export interface TrackOffer {
 export interface TrackTxn { id: string; cardId: string; merchant: string; merchantId: string | null; amountCents: number; postedOn: string }
 export interface Progress { spentCents: number; purchases: number; pct: number | null; earnedCents: number; qualified: boolean }
 
-const OFFER_CREDIT = /\b(amex offer|offer credit|chase offers?|citi (merchant )?offers?|capital one offers?|bankamerideals|bofa deals?|deal credit|merchant offer|offers? (statement )?credit)\b/i;
+const OFFER_CREDIT = /\b(amex offer|offer credit|chase offers?|citi (merchant )?offers?|capital one offers?|bankamerideals|bofa deals?|deal credit|merchant offer|offers? (statement )?credit|my wells fargo deals|wells fargo deals?|u\.?s\.? bank (deal|offer)s?|extracash)\b/i;
 export const isOfferCredit = (merchant: string) => OFFER_CREDIT.test(merchant);
 
 export function sameMerchant(offer: Pick<TrackOffer, "merchant" | "merchantId">, t: Pick<TrackTxn, "merchant" | "merchantId">): boolean {

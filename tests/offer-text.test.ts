@@ -27,6 +27,9 @@ describe("offer text", () => {
     expect(cleanMerchant("New · Starbucks")).toBe("Starbucks");
     expect(issuerIdOf("American Express")).toBe("amex");
     expect(issuerIdOf("Citibank Online")).toBe("citi");
+    expect(issuerIdOf("Bank of America")).toBe("bank_of_america");
+    expect(issuerIdOf("Wells Fargo")).toBe("wells_fargo");
+    expect(issuerIdOf("U.S. Bank")).toBe("us_bank");
     expect(issuerIdOf("Discover")).toBeNull();
   });
 });

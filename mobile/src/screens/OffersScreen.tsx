@@ -4,13 +4,17 @@ import type { Offer, Offers } from "../types";
 import { Bar, Btn, Card, ErrorBox, H, Loading, Logo, money, money0, Pill, s, shortDate } from "../ui";
 import { C } from "../theme";
 import { useData } from "../useData";
-import { ConnectBank } from "./ConnectBank";
+import { ConnectBank, type BankTarget } from "./ConnectBank";
 
-const BANKS = [
-  { issuer: "amex", name: "American Express", offersUrl: "https://global.americanexpress.com/offers/eligible" },
-  { issuer: "chase", name: "Chase", offersUrl: "https://secure.chase.com/web/auth/dashboard" },
-  { issuer: "citi", name: "Citi", offersUrl: "https://online.citi.com/US/ag/products-offers/merchantoffers" },
-  { issuer: "capital_one", name: "Capital One", offersUrl: "https://myaccounts.capitalone.com/" },
+const BANKS: BankTarget[] = [
+  { issuer: "amex", name: "American Express", host: "americanexpress.com", offersUrl: "https://global.americanexpress.com/offers/eligible", hint: "Sign in. Stackwell opens your Amex Offers by itself.",
+    pages: [{ url: "https://global.americanexpress.com/offers/eligible", label: "Available offers" }, { url: "https://global.americanexpress.com/offers/enrolled", label: "Added to Card" }] },
+  { issuer: "chase", name: "Chase", host: "chase.com", offersUrl: "https://secure.chase.com/web/auth/dashboard", hint: "Sign in, tap your card, then scroll to Chase Offers and tap See all." },
+  { issuer: "citi", name: "Citi", host: "citi.com", offersUrl: "https://online.citi.com/US/ag/products-offers/merchantoffers", hint: "Sign in, then open Citi Merchant Offers for your card." },
+  { issuer: "capital_one", name: "Capital One", host: "capitalone.com", offersUrl: "https://myaccounts.capitalone.com/", hint: "Sign in, tap your card, then open Offers." },
+  { issuer: "bank_of_america", name: "Bank of America", host: "bankofamerica.com", offersUrl: "https://secure.bankofamerica.com/login/sign-in/signOnV2Screen.go", hint: "Sign in, then open BankAmeriDeals (under your card or in the menu)." },
+  { issuer: "wells_fargo", name: "Wells Fargo", host: "wellsfargo.com", offersUrl: "https://connect.secure.wellsfargo.com/auth/login/present", hint: "Sign in, then open My Wells Fargo Deals." },
+  { issuer: "us_bank", name: "U.S. Bank", host: "usbank.com", offersUrl: "https://onlinebanking.usbank.com/auth/login/", hint: "Sign in, tap your card, then open its offers or deals." },
 ];
 
 function OfferRow({ o }: { o: Offer }) {
@@ -77,7 +81,7 @@ export function OffersScreen() {
         )}
         {showRest && rest.map((o) => <OfferRow key={o.id} o={o} />)}
       </ScrollView>
-      <ConnectBank bank={bank} onClose={(didSync) => { setBank(null); if (didSync) void reload(); }} />
+      <ConnectBank key={bank?.issuer ?? "none"} bank={bank} onClose={(didSync) => { setBank(null); if (didSync) void reload(); }} />
     </>
   );
 }

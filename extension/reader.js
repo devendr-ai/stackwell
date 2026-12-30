@@ -3,7 +3,9 @@
 // added, and the card's last 4 digits. It never clicks, types, or submits anything.
 (() => {
   const host = location.hostname;
-  const ISSUER = host.endsWith("americanexpress.com") ? "amex" : host.endsWith("chase.com") ? "chase" : host.endsWith("citi.com") ? "citi" : host.endsWith("capitalone.com") || host.endsWith("capitaloneoffers.com") ? "capital_one" : null;
+  const ISSUER = host.endsWith("americanexpress.com") ? "amex" : host.endsWith("chase.com") ? "chase" : host.endsWith("citi.com") ? "citi"
+    : host.endsWith("capitalone.com") || host.endsWith("capitaloneoffers.com") ? "capital_one" : host.endsWith("bankofamerica.com") ? "bank_of_america"
+    : host.endsWith("wellsfargo.com") ? "wells_fargo" : host.endsWith("usbank.com") ? "us_bank" : null;
   const REWARD = /(\d+(?:\.\d+)?\s*%\s*(?:cash\s*)?(?:back|off))|(\$\s?\d[\d,]*(?:\.\d{2})?\s*(?:cash\s*)?(?:back|off|statement credit))|(earn\s+\+?[\d,.]+x?\s*(?:additional\s+|bonus\s+|extra\s+)?(?:membership rewards®?\s*|thankyou®?\s*)?(?:points?|pts|miles))/i;
   const ADDED = /\b(added to card|added|enrolled|activated|saved to card|remove offer)\b/i;
   const ADD_BUTTON = /\b(add to card|add offer|enroll|activate|save offer|add)\b/i;
@@ -54,8 +56,9 @@
 
   function last4() {
     const head = (document.body.innerText || "").slice(0, 6000);
-    const m = head.match(/(?:ending in|ending|card ending|account ending|acct ending)\s*[:#]?\s*(\d{4})\b/i) || head.match(/(?:•{2,}|\*{2,}|\.{3}|…)\s?(\d{4})\b/) || head.match(/\(\s*-?\s*(\d{4})\s*\)/);
-    return m ? m[1] : null;
+    // "ending in 1005", "•••• 1005", "•72003" (Amex shows 5 digits: the card's last 4 are the final four)
+    const m = head.match(/(?:ending in|ending|card ending|account ending|acct ending)\s*[:#]?\s*(\d{4,5})\b/i) || head.match(/(?:•+|\*{2,}|\.{3}|…|·)\s?(\d{4,5})\b/) || head.match(/\(\s*-?\s*(\d{4,5})\s*\)/);
+    return m ? m[1].slice(-4) : null;
   }
 
   function collect() {

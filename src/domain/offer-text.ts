@@ -3,13 +3,16 @@
  * Kept on the server so wording fixes ship without updating the browser extension.
  * Returns null when no reward can be read; such tiles are skipped, never guessed.
  */
-export type IssuerId = "amex" | "chase" | "citi" | "capital_one";
+export type IssuerId = "amex" | "chase" | "citi" | "capital_one" | "bank_of_america" | "wells_fargo" | "us_bank";
 
 export const ISSUERS: Record<IssuerId, { name: string; offersUrl: string; match: (issuerName: string) => boolean }> = {
   amex: { name: "American Express", offersUrl: "https://global.americanexpress.com/offers/eligible", match: (n) => /american express|amex/i.test(n) },
   chase: { name: "Chase", offersUrl: "https://secure.chase.com/web/auth/dashboard", match: (n) => /chase/i.test(n) },
   citi: { name: "Citi", offersUrl: "https://online.citi.com/US/ag/products-offers/merchantoffers", match: (n) => /^citi/i.test(n) },
   capital_one: { name: "Capital One", offersUrl: "https://myaccounts.capitalone.com/", match: (n) => /capital one/i.test(n) },
+  bank_of_america: { name: "Bank of America", offersUrl: "https://secure.bankofamerica.com/login/sign-in/signOnV2Screen.go", match: (n) => /bank of america|bofa/i.test(n) },
+  wells_fargo: { name: "Wells Fargo", offersUrl: "https://connect.secure.wellsfargo.com/auth/login/present", match: (n) => /wells fargo/i.test(n) },
+  us_bank: { name: "U.S. Bank", offersUrl: "https://onlinebanking.usbank.com/auth/login/", match: (n) => /u\.?\s?s\.? bank/i.test(n) },
 };
 export const issuerIdOf = (issuerName: string): IssuerId | null => (Object.keys(ISSUERS) as IssuerId[]).find((k) => ISSUERS[k].match(issuerName)) ?? null;
 
