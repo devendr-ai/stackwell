@@ -64,6 +64,13 @@
       "when": 1798609282394,
       "tag": "0008_nice_wilson_fisk",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798652526866,
+      "tag": "0009_complete_bug",
+      "breakpoints": true
     }
   ]
 }

@@ -62,6 +62,7 @@ function Main({ name, onSignOut }: { name: string; onSignOut: () => void }) {
   const [tab, setTab] = useState<Tab>("home");
   const [focusSearch, setFocusSearch] = useState(0);
   const [focusOffers, setFocusOffers] = useState(0);
+  const [offerQuery, setOfferQuery] = useState<{ q: string; n: number } | null>(null);
   const title = TABS.find((t) => t.key === tab)!.title;
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={["top"]}>
@@ -70,9 +71,9 @@ function Main({ name, onSignOut }: { name: string; onSignOut: () => void }) {
         {tab !== "best" && <Pressable onPress={() => { if (tab === "offers") setFocusOffers((n) => n + 1); else { setTab("best"); setFocusSearch((n) => n + 1); } }} accessibilityLabel={tab === "offers" ? "Search offers" : "Find the best card"} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: "#fff", borderWidth: 1, borderColor: C.line, alignItems: "center", justifyContent: "center" }}><Ionicons name="search" size={18} color={C.ink} /></Pressable>}
       </View>
       <View style={{ flex: 1 }}>
-        {tab === "home" && <HomeScreen onSearch={() => { setTab("best"); setFocusSearch((n) => n + 1); }} />}
+        {tab === "home" && <HomeScreen onSearch={() => { setTab("best"); setFocusSearch((n) => n + 1); }} onNavigate={(t, q) => { if (t === "offers" && q) setOfferQuery((o) => ({ q, n: (o?.n ?? 0) + 1 })); setTab(t); }} />}
         {tab === "best" && <BestScreen focusSearch={focusSearch} />}
-        {tab === "offers" && <OffersScreen focusSearch={focusOffers} />}
+        {tab === "offers" && <OffersScreen focusSearch={focusOffers} query={offerQuery} />}
         {tab === "wallet" && <WalletScreen />}
         {tab === "more" && <SettingsScreen name={name} onSignOut={onSignOut} />}
       </View>

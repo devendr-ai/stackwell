@@ -10,6 +10,7 @@ import type { Scope } from "@/integrations/types";
 import { handlers, tick } from "@/jobs/handlers";
 import { retryDeadJob, runDueJobs } from "@/jobs/queue";
 import { act, safeMessage, withParam } from "@/lib/action";
+import { hideDoNext } from "@/services/do-next";
 import { UserError } from "@/lib/errors";
 import { dollarsToCents, int, isoDate, num, text } from "@/lib/parse";
 import { clearSessionCookie, requireAdmin, requireUser } from "@/lib/session";
@@ -463,4 +464,11 @@ export async function runJobsAction(f: FormData) {
 
 export async function retryJobAction(f: FormData) {
   await adminAct(f, "/admin/jobs", async () => { await retryDeadJob(str(f, "id")); return "Job re-queued."; });
+}
+
+export async function hideDoNextAction(f: FormData) {
+  await act(f, "/dashboard", async (u) => {
+    await hideDoNext(u.id, str(f, "key"));
+    return "Hidden. It comes back only if something new happens.";
+  });
 }

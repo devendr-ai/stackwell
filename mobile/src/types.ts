@@ -2,7 +2,7 @@ export interface Home {
   firstName: string; year: string; earnedYearCents: number; thisMonthCents: number; monthly: number[]; capturePct: number | null;
   weekly: { from: string; to: string; earnedCents: number; missedCents: number; spentCents: number; purchases: number; days: { date: string; spentCents: number; wrongCard: boolean }[] };
   offers: { savedYearCents: number; openOffers: number; offerValueCents: number; endingSoon: number };
-  activate: { card: string; multiplier: number; title: string; label: string; url: string | null }[];
+  doNext: { total: number; items: DoNextItem[] };
   recent: { id: string; merchant: string; logo: string | null; last4: string | null; card: string; amountCents: number; postedOn: string; ratePct: number | null }[];
   best: { category: string; label: string; card: string | null; image: string | null; ratePct: number | null }[];
 }
@@ -33,4 +33,9 @@ export interface CardDetail {
   rules: { rate: string; target: string; cap: string | null }[];
   balance: { balanceCents: number | null; limitCents: number | null; statementCents: number | null; minimumCents: number | null; dueDate: string | null; autopay: string; openedOn: string | null };
   pay: { name: string; url: string } | null;
+}
+
+export interface DoNextItem {
+  key: string; kind: "reconnect" | "activate" | "credit" | "bonus" | "renewal" | "offer"; title: string; detail: string; valueCents: number | null; daysLeft: number | null; hideable: boolean;
+  action: { label: string; href: string; external: boolean; tab: "offers" | "wallet" | null; query: string | null };
 }

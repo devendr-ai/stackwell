@@ -1,3 +1,5 @@
+import { DoNextCard } from "@/components/do-next-card";
+import { doNext } from "@/services/do-next";
 import { Bell } from "lucide-react";
 import Link from "next/link";
 import { Submit } from "@/components/client";
@@ -14,7 +16,7 @@ const CAT: Record<string, string> = { offers: "Offer", benefits: "Benefit", bonu
 
 export default async function NotificationsPage() {
   const user = await requireUser();
-  const [list, emails, settings] = await Promise.all([listNotifications(user.id), recentEmails(user.id, 5), getSettings(user.id)]);
+  const [list, emails, settings, actions] = await Promise.all([listNotifications(user.id), recentEmails(user.id, 5), getSettings(user.id), doNext(user.id).catch(() => [])]);
   const unread = list.filter((n) => !n.readAt).length;
   const transport = emailTransport();
   return (
@@ -24,6 +26,7 @@ export default async function NotificationsPage() {
         {unread > 0 && <form action={markReadAction}><Submit className="btn btn-secondary">Mark all read</Submit></form>}
         <Link href="/settings#notifications" className="btn btn-ghost">Preferences</Link>
       </>} />
+      <div className="mb-6"><DoNextCard items={actions} total={actions.length} back="/notifications" /></div>
       {list.length === 0 ? <Empty art="notifications" title="No notifications yet">Reminders appear here for expiring offers, credits about to reset, bonus deadlines, payments due, and connection problems. They are checked a few times a day.</Empty> : (
         <ul className="space-y-2">
           {list.map((n) => (

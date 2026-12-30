@@ -16,10 +16,11 @@ import { requireUser } from "@/lib/session";
 import { benefitsOverview, listTrackers } from "@/services/benefits";
 import { rewardInsights, MIN_PURCHASES } from "@/services/insights";
 import { activity, weeklyInsights } from "@/services/activity";
-import { rotatingStatus } from "@/services/rotating-status";
 import { offerTracking } from "@/services/offer-track";
 import { WeeklyCard } from "@/components/weekly";
 import { HomeTabs } from "@/components/home-tabs";
+import { DoNextCard } from "@/components/do-next-card";
+import { doNext } from "@/services/do-next";
 import { describeOfferReward, rankedOffers } from "@/services/offers";
 import { engineInputs, listTransactions } from "@/services/wallet";
 
@@ -31,8 +32,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const user = await requireUser();
   const on = today();
   const first = user.name.split(" ")[0];
-  const [{ wallet, cards, offers: engineOffers, preference }, offers, benefits, trackers, connections, txns, insights, weekly, recentActivity, rotating, track] = await Promise.all([
-    engineInputs(user.id, on), rankedOffers(user.id, { state: "open" }, on), benefitsOverview(user.id, on), listTrackers(user.id, on), listConnections(user.id), listTransactions(user.id, { from: addDays(on, -29), to: on }), rewardInsights(user.id, on), weeklyInsights(user.id, weekOffset, on), activity(user.id, addDays(on, -20), on, { skipBetter: true }), rotatingStatus(user.id, on), offerTracking(user.id, on),
+  const [{ wallet, cards, offers: engineOffers, preference }, offers, benefits, trackers, connections, txns, insights, weekly, recentActivity, track, actions] = await Promise.all([
+    engineInputs(user.id, on), rankedOffers(user.id, { state: "open" }, on), benefitsOverview(user.id, on), listTrackers(user.id, on), listConnections(user.id), listTransactions(user.id, { from: addDays(on, -29), to: on }), rewardInsights(user.id, on), weeklyInsights(user.id, weekOffset, on), activity(user.id, addDays(on, -20), on, { skipBetter: true }), offerTracking(user.id, on), doNext(user.id, on).catch(() => []),
   ]);
 
   if (wallet.length === 0) {
@@ -137,16 +138,15 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       </section>
 
       <div className="mt-4 space-y-2">
-        {unhealthy.map((c) => (
+        {unhealthy.filter((c) => c.health === "stale").map((c) => (
           <Notice key={c.id} tone={c.health === "stale" ? "warn" : "danger"} title={c.health === "reauth_required" ? `Reconnect ${c.institutionName}` : c.health === "stale" ? `${c.institutionName} has not synced recently` : `${c.institutionName} is failing to sync`}>
             Cards from this account show values from the last successful sync{c.lastSuccessAt ? ` (${dateShort(c.lastSuccessAt.toISOString().slice(0, 10))})` : " (none yet)"}. <Link className="underline" href="/accounts">Review account</Link>
           </Notice>
         ))}
-        {rotating.filter((r) => r.current.entry && !r.current.activated).map((r) => (
-          <Notice key={r.cardId} tone="warn" title={`Activate ${r.multiplier}% on ${r.name} for ${r.current.label}`}>{r.current.entry!.title}. Until you activate with {r.issuerName}, these purchases earn the base rate. <Link className="underline" href="/benefits">Activate now</Link></Notice>
-        ))}
         {hasSim && <Notice tone="warn">Some cards use <strong>simulated</strong> data from the sandbox bank. Totals include those values.</Notice>}
       </div>
+
+      <DoNextCard items={actions.slice(0, 3)} total={actions.length} />
 
       <div className="mt-4 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <Stat icon={<Wallet className="h-4 w-4" />} label="Total balance" value={withLimit.length ? money0(totalBalance) : "—"} sub={withLimit.length ? `${withLimit.length} card${withLimit.length === 1 ? "" : "s"} with balances` : "No balances on file yet"} />

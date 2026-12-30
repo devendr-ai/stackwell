@@ -1,3 +1,6 @@
+import { doNext } from "./do-next";
+import { rotatingStatus } from "./rotating-status";
+import type { DoNextItem } from "@/domain/do-next";
 import "server-only";
 import { merchantLogoUrl } from "@/catalog/brand-logos";
 import { cardImageUrl } from "@/catalog/card-images";
@@ -11,7 +14,6 @@ import { offerSyncStatus } from "./browser-offers";
 import { rewardInsights } from "./insights";
 import { offerTracking } from "./offer-track";
 import { describeOfferReward, rankedOffers } from "./offers";
-import { rotatingStatus } from "./rotating-status";
 import { engineInputs, getWallet } from "./wallet";
 import { getDb, schema as s } from "@/db";
 import { eq } from "drizzle-orm";
@@ -20,11 +22,18 @@ import { eq } from "drizzle-orm";
 
 const CATS = ["dining", "groceries", "gas", "travel", "flights", "hotels", "online_shopping", "streaming", "drugstores", "transit", "entertainment", "other"];
 
+/** A Do next item for the app: which tab handles it in the app, or a link to open. */
+function appAction(i: DoNextItem) {
+  const offerQ = i.kind === "offer" ? decodeURIComponent(i.action.href.split("q=")[1] ?? "") : null;
+  const tab = i.kind === "offer" ? "offers" : i.kind === "credit" || i.kind === "renewal" || i.kind === "bonus" ? "wallet" : null;
+  return { key: i.key, kind: i.kind, title: i.title, detail: i.detail, valueCents: i.valueCents, daysLeft: i.daysLeft, hideable: i.hideable, action: { label: i.action.label, href: i.action.href, external: !!i.action.external, tab, query: offerQ } };
+}
+
 export async function mobileHome(userId: string, on = today()) {
   const db = await getDb();
-  const [[u], insights, weekly, track, rotating, recent, inputs] = await Promise.all([
+  const [[u], insights, weekly, track, actions, rotating, recent, inputs] = await Promise.all([
     db.select({ name: s.users.name }).from(s.users).where(eq(s.users.id, userId)),
-    rewardInsights(userId, on), weeklyInsights(userId, -1, on), offerTracking(userId, on), rotatingStatus(userId, on),
+    rewardInsights(userId, on), weeklyInsights(userId, -1, on), offerTracking(userId, on), doNext(userId, on).catch(() => []), rotatingStatus(userId, on),
     activity(userId, addDays(on, -20), on, { skipBetter: true }), engineInputs(userId, on),
   ]);
   const byId = new Map(inputs.wallet.map((w) => [w.uc.id, w]));
@@ -37,6 +46,8 @@ export async function mobileHome(userId: string, on = today()) {
     capturePct: insights.enough ? insights.year.capturePct : null,
     weekly: { from: weekly.from, to: weekly.to, earnedCents: weekly.earnedCents, missedCents: weekly.missedCents, spentCents: weekly.spentCents, days: weekly.days, purchases: weekly.purchases },
     offers: { savedYearCents: track.summary.savedYearCents, openOffers: track.summary.openOffers, offerValueCents: track.summary.offerValueCents, endingSoon: track.summary.endingSoon },
+    doNext: { total: actions.length, items: actions.slice(0, 3).map(appAction) },
+    // App builds 1.0.0 (4) and earlier read this; newer builds show these inside doNext instead.
     activate: rotating.filter((r) => r.current.entry && !r.current.activated).map((r) => ({ card: r.name, multiplier: r.multiplier, title: r.current.entry!.title, label: r.current.label, url: r.activateUrl })),
     recent: recent.rows.filter((r) => r.kind !== "payment").slice(0, 6).map((r) => ({ id: r.id, merchant: r.merchant, logo: merchantLogoUrl(r.merchant), last4: r.last4, card: r.cardName, amountCents: r.amountCents, postedOn: r.postedOn, ratePct: r.priced?.ratePct ?? null })),
     best: CATS.slice(0, 6).map((category) => {

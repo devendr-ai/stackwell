@@ -53,11 +53,11 @@ function OfferRow({ o }: { o: Offer }) {
   );
 }
 
-export function OffersScreen({ focusSearch }: { focusSearch: number }) {
+export function OffersScreen({ focusSearch, query }: { focusSearch: number; query?: { q: string; n: number } | null }) {
   const { data, error, refreshing, reload } = useData<Offers>("/api/mobile/offers");
   const [bank, setBank] = useState<BankTarget | null>(null);
   const [banksOpen, setBanksOpen] = useState(false);
-  const [q, setQ] = useState("");
+  const [q, setQ] = useState(query?.q ?? "");
   const [filter, setFilter] = useState<Filter>("foryou");
   const [card, setCard] = useState<string | null>(null);
   const input = useRef<ComponentRef<typeof TextInput>>(null);

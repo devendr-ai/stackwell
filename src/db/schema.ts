@@ -52,6 +52,8 @@ export const userSettings = pgTable("user_settings", {
   valuations: jsonb("valuations").$type<Record<string, number>>().notNull().default({}),
   notifications: jsonb("notifications").$type<NotificationPrefs>().notNull(),
   spendingProfile: jsonb("spending_profile").$type<SpendingProfile>().notNull().default({}),
+  /** Do next items the user hid on Home: item key → date hidden. */
+  hiddenActions: jsonb("hidden_actions").$type<Record<string, string>>().notNull().default({}),
   lastDigestAt: ts("last_digest_at"),
   updatedAt: ts("updated_at").notNull().defaultNow(),
 });

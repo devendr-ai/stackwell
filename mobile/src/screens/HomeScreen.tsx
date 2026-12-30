@@ -1,12 +1,17 @@
-import { Linking, Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
-import type { Home } from "../types";
+import { useState } from "react";
+import { Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
+import * as WebBrowser from "expo-web-browser";
+import { Ionicons } from "@expo/vector-icons";
+import { api } from "../api";
+import { API_BASE } from "../config";
+import type { DoNextItem, Home } from "../types";
 import { Card, CardImage, ErrorBox, H, Loading, Logo, money, money0, pct, Pill, s, shortDate } from "../ui";
 import { C } from "../theme";
 import { useData } from "../useData";
 
 const DAY = ["S", "M", "T", "W", "T", "F", "S"];
 
-export function HomeScreen({ onSearch }: { onSearch: () => void }) {
+export function HomeScreen({ onSearch, onNavigate }: { onSearch: () => void; onNavigate: (tab: "offers" | "wallet", query?: string | null) => void }) {
   const { data, error, refreshing, reload } = useData<Home>("/api/mobile/home");
   if (!data) return error ? <View style={{ padding: 16 }}><ErrorBox message={error} onRetry={reload} /></View> : <Loading />;
   const w = data.weekly;
@@ -27,13 +32,7 @@ export function HomeScreen({ onSearch }: { onSearch: () => void }) {
         </Pressable>
       </View>
 
-      {data.activate.map((a) => (
-        <Card key={a.card} style={{ backgroundColor: C.warnSoft, borderColor: "#F3D99A" }}>
-          <Text style={{ fontWeight: "700", color: C.warn }}>Activate {a.multiplier}% on {a.card} for {a.label}</Text>
-          <Text style={[s.muted, { color: C.warn, marginTop: 2 }]}>{a.title}</Text>
-          {a.url ? <Pressable onPress={() => Linking.openURL(a.url!)}><Text style={{ marginTop: 8, color: C.accentDark, fontWeight: "700" }}>Activate now ›</Text></Pressable> : null}
-        </Card>
-      ))}
+      <DoNext items={data.doNext?.items ?? []} total={data.doNext?.total ?? 0} onNavigate={onNavigate} onChanged={reload} />
 
       <Card>
         <H sub={`${shortDate(w.from)} – ${shortDate(w.to)} · last week`}>Weekly insights</H>
@@ -86,5 +85,55 @@ export function HomeScreen({ onSearch }: { onSearch: () => void }) {
         ))}
       </Card>
     </ScrollView>
+  );
+}
+
+const ICON: Record<DoNextItem["kind"], { name: keyof typeof Ionicons.glyphMap; fg: string; bg: string }> = {
+  reconnect: { name: "warning-outline", fg: C.danger, bg: C.dangerSoft }, activate: { name: "flash-outline", fg: C.warn, bg: C.warnSoft },
+  credit: { name: "gift-outline", fg: C.good, bg: C.goodSoft }, bonus: { name: "flag-outline", fg: C.accentDark, bg: C.accentSoft },
+  renewal: { name: "calendar-outline", fg: C.warn, bg: C.warnSoft }, offer: { name: "pricetag-outline", fg: C.accentDark, bg: C.accentSoft },
+};
+
+/** The top things worth doing now. Shows nothing when there is nothing to do. */
+function DoNext({ items, total, onNavigate, onChanged }: { items: DoNextItem[]; total: number; onNavigate: (tab: "offers" | "wallet", query?: string | null) => void; onChanged: () => void }) {
+  const [gone, setGone] = useState<string[]>([]);
+  const shown = items.filter((i) => !gone.includes(i.key));
+  if (!shown.length) return null;
+  const open = (i: DoNextItem) => {
+    if (i.action.tab) return onNavigate(i.action.tab, i.action.query);
+    void WebBrowser.openBrowserAsync(i.action.external ? i.action.href : `${API_BASE}${i.action.href}`);
+  };
+  const hide = async (i: DoNextItem) => {
+    setGone((g) => [...g, i.key]);
+    try { await api("/api/mobile/do-next", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: i.key }) }); onChanged(); }
+    catch { setGone((g) => g.filter((k) => k !== i.key)); }
+  };
+  return (
+    <Card>
+      <View style={[s.row, { justifyContent: "space-between", marginBottom: 4 }]}>
+        <Text style={s.h}>Do next</Text>
+        {total > items.length && <Pressable onPress={() => WebBrowser.openBrowserAsync(`${API_BASE}/notifications`)}><Text style={{ color: C.accentDark, fontWeight: "700" }}>See all {total}</Text></Pressable>}
+      </View>
+      {shown.map((i, n) => {
+        const ic = ICON[i.kind];
+        return (
+          <View key={i.key} style={{ flexDirection: "row", gap: 12, paddingVertical: 12, borderTopWidth: n ? 1 : 0, borderTopColor: C.line }}>
+            <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: ic.bg, alignItems: "center", justifyContent: "center" }}><Ionicons name={ic.name} size={19} color={ic.fg} /></View>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontWeight: "700", color: C.ink, fontSize: 15 }}>{i.title}</Text>
+              {i.valueCents ? <Text style={{ color: C.good, fontWeight: "700", fontSize: 12.5, marginTop: 1 }}>{money0(i.valueCents)} at stake</Text> : null}
+              <Text style={[s.muted, { marginTop: 2 }]}>{i.detail}</Text>
+              <View style={[s.row, { marginTop: 8, gap: 8 }]}>
+                <Pressable onPress={() => open(i)} accessibilityRole="button" style={({ pressed }) => [{ backgroundColor: C.accent, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 7, flexDirection: "row", alignItems: "center", gap: 4 }, pressed && { opacity: 0.85 }]}>
+                  <Text style={{ color: "#fff", fontWeight: "700", fontSize: 13 }}>{i.action.label}</Text>
+                  {!i.action.tab && <Ionicons name="open-outline" size={13} color="#fff" />}
+                </Pressable>
+                {i.hideable && <Pressable onPress={() => hide(i)} accessibilityRole="button" accessibilityLabel={`Hide: ${i.title}`} hitSlop={8} style={{ paddingHorizontal: 8, paddingVertical: 7 }}><Text style={{ color: C.muted, fontWeight: "700", fontSize: 13 }}>Hide</Text></Pressable>}
+              </View>
+            </View>
+          </View>
+        );
+      })}
+    </Card>
   );
 }
