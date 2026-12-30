@@ -1,8 +1,24 @@
 {
-  "cli": { "version": ">= 16.0.0", "appVersionSource": "remote", "promptToConfigurePushNotifications": false },
-  "build": {
-    "development": { "developmentClient": false, "distribution": "internal" },
-    "production": { "autoIncrement": true, "environment": "production" }
+  "cli": {
+    "version": ">= 16.0.0",
+    "appVersionSource": "remote",
+    "promptToConfigurePushNotifications": false
   },
-  "submit": { "production": { "ios": {} } }
+  "build": {
+    "development": {
+      "developmentClient": false,
+      "distribution": "internal"
+    },
+    "production": {
+      "autoIncrement": true,
+      "environment": "production"
+    }
+  },
+  "submit": {
+    "production": {
+      "ios": {
+        "ascAppId": "6854017739"
+      }
+    }
+  }
 }
