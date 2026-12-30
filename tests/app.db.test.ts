@@ -360,10 +360,11 @@ describe("jobs and notifications", () => {
     await createOffer(userId, { userCardId: card.id, merchant: "Nike", rewardKind: "percent", rewardValue: 10, maxRewardCents: null, minSpendCents: null, expiresOn: addDays(today(), 3), terms: null, activated: true, reminderDays: null });
     await createTracker(userId, { userCardId: card.id, kind: "welcome_bonus", title: "Welcome bonus", rewardAmount: 200, rewardUnit: "cash", spendRequiredCents: 150000, manualSpentCents: 0, startOn: addDays(today(), -80), deadline: addDays(today(), 10) });
     await updateManualSnapshot(userId, card.id, { creditLimitCents: 500000, balanceCents: 80000, statementBalanceCents: 60000, minimumPaymentCents: 4000, dueDate: addDays(today(), 2), autopay: "off", rewardBalance: null });
-    expect(await scanReminders(userId)).toBe(3);
+    // Shopping offers never alert; the expiring Nike offer stays on the Offers page only.
+    expect(await scanReminders(userId)).toBe(2);
     expect(await scanReminders(userId)).toBe(0);
     const list = await listNotifications(userId);
-    expect(list.map((x) => x.category).sort()).toEqual(["bonuses", "offers", "payments"]);
+    expect(list.map((x) => x.category).sort()).toEqual(["bonuses", "payments"]);
 
     const other = await newUser();
     const c2 = await addCatalogCard(other, "citi-double-cash");
@@ -372,6 +373,19 @@ describe("jobs and notifications", () => {
     const st = await getSettings(other);
     await updateSettings(other, { notifications: { ...st.notifications, categories: { ...st.notifications.categories, offers: false } } }, "notifications");
     expect(await scanReminders(other)).toBe(0);
+  });
+
+  it("alerts on card benefits: new monthly credits and credits that need enrollment", async () => {
+    const userId = await newUser();
+    await addCatalogCard(userId, "amex-gold");
+    await scanReminders(userId, "2027-02-02");
+    const titles = (await listNotifications(userId)).map((n) => n.title);
+    expect(titles).toContain("New $10 Monthly Uber Cash for Feb 2027");
+    expect(titles).toContain("Enroll to use your $10 Monthly dining credit");
+    expect(titles.some((t) => /offer expires/.test(t))).toBe(false);
+    const before = titles.length;
+    await scanReminders(userId, "2027-02-03");
+    expect((await listNotifications(userId)).length).toBe(before);
   });
 
   it("isolates email failures from notifications and financial data", async () => {

@@ -6,7 +6,6 @@ import { daysBetween, today } from "@/domain/dates";
 import { getSettings } from "@/services/accounts";
 import { benefitsOverview, listTrackers, renewals } from "@/services/benefits";
 import { offerSyncStatus, REFRESH_DAYS } from "@/services/browser-offers";
-import { listOffers } from "@/services/offers";
 import { getWallet } from "@/services/wallet";
 import { emailTransport } from "./email";
 
@@ -44,13 +43,11 @@ export async function scanReminders(userId: string, on = today()): Promise<numbe
   let created = 0;
   const add = async (n: NewNotification) => { if (await notify(userId, n)) created++; };
 
+  // Shopping offers (card-linked merchant deals) do not send alerts: there are too many and most are at stores
+  // people never visit. They stay on the Offers page, ranked by relevance. Clear any old unread ones.
+  const db = await getDb();
+  await db.delete(s.notifications).where(and(eq(s.notifications.userId, userId), isNull(s.notifications.readAt), sql`${s.notifications.dedupeKey} like 'offer-exp:%'`));
   if (prefs.categories.offers) {
-    for (const o of await listOffers(userId, { state: "open" })) {
-      if (!o.expiresOn) continue;
-      const left = daysBetween(on, o.expiresOn);
-      if (left < 0 || left > (o.reminderDays ?? prefs.offerLeadDays)) continue;
-      await add({ category: "offers", title: `${o.merchant} offer expires ${inDays(left)}`, body: `${o.state === "activated" ? "Activated" : "Not yet activated"} on ${o.cardName}. Expires ${o.expiresOn}.`, link: "/offers", dedupeKey: `offer-exp:${o.id}:${o.expiresOn}` });
-    }
     // Weekly nudge to refresh offers from the banks, only for people who set up the browser extension.
     const sync = await offerSyncStatus(userId, new Date(`${on}T12:00:00Z`));
     const stale = sync.hasToken ? sync.cards.filter((c) => c.stale) : [];
@@ -65,6 +62,18 @@ export async function scanReminders(userId: string, on = today()): Promise<numbe
   }
   if (prefs.categories.benefits) {
     for (const b of await benefitsOverview(userId, on)) {
+      if (b.hidden) continue;
+      const amount = b.status.amountCents ?? b.benefit.amountCents ?? 0;
+      // A credit that needs enrollment before it can be used: once a year until marked enrolled.
+      if (b.status.blocker?.startsWith("Enrollment required")) {
+        await add({ category: "benefits", title: `Enroll to use ${amount ? `your ${$(amount)} ` : ""}${b.benefit.name}`, body: `${b.item.displayName}: this benefit needs enrollment with the issuer before it pays out.${b.benefit.terms ? ` ${b.benefit.terms}` : ""} Mark it enrolled in Stackwell once done.`, link: "/benefits", dedupeKey: `enroll:${b.item.uc.id}:${b.benefit.key}:${on.slice(0, 4)}` });
+        continue;
+      }
+      // A fresh period of a monthly / quarterly / half-year credit just started.
+      if (b.status.available && b.status.trackable && b.status.period && b.status.remainingCents && b.status.remainingCents === amount && b.benefit.periodUnit !== "year") {
+        const since = daysBetween(b.status.period.start, on);
+        if (since >= 0 && since <= 3) await add({ category: "benefits", title: `New ${$(amount)} ${b.benefit.name} for ${b.status.period.label}`, body: `${b.item.displayName}: available until ${b.status.period.end}.${b.benefit.terms ? ` ${b.benefit.terms}` : ""}`, link: "/benefits", dedupeKey: `benefit-new:${b.item.uc.id}:${b.benefit.key}:${b.status.period.start}` });
+      }
       if (b.hidden || !b.status.available || !b.status.trackable || !b.status.period || b.status.daysLeft == null || !b.status.remainingCents) continue;
       if (b.status.daysLeft > (b.reminderDays ?? prefs.benefitLeadDays)) continue;
       await add({ category: "benefits", title: `${$(b.status.remainingCents)} of ${b.benefit.name} resets ${inDays(b.status.daysLeft)}`, body: `${b.item.displayName}: ${$(b.status.remainingCents)} unused for ${b.status.period.label}.`, link: "/benefits", dedupeKey: `benefit:${b.item.uc.id}:${b.benefit.key}:${b.status.period.end}` });

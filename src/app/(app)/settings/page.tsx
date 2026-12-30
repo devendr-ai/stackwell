@@ -13,7 +13,7 @@ import { revokeTokenAction } from "../extension-actions";
 import { deleteAccountAction, notificationPrefsAction, passwordAction, preferenceAction, signOutAllAction, valuationsAction } from "../actions";
 
 export const metadata = { title: "Settings" };
-const CATS: [string, string, string][] = [["offers", "Offers", "Offers about to expire"], ["benefits", "Benefits", "Credits about to reset and annual fee dates"], ["bonuses", "Bonuses", "Welcome bonus and spending deadlines"], ["payments", "Payments", "Payments due soon when autopay is off or unknown"], ["integrations", "Connections", "Sync failures and reconnect requests"], ["catalog", "Catalog", "Changes to terms of cards you hold"]];
+const CATS: [string, string, string][] = [["offers", "Offers", "Weekly reminder to refresh offers from your banks (shopping offers themselves never send alerts)"], ["benefits", "Card benefits", "New monthly and quarterly credits, credits about to reset, credits that need enrollment, and annual fee dates"], ["bonuses", "Bonuses", "Welcome bonus and spending deadlines"], ["payments", "Payments", "Payments due soon when autopay is off or unknown"], ["integrations", "Connections", "Sync failures and reconnect requests"], ["catalog", "Catalog", "Changes to terms of cards you hold"]];
 const ACTION_LABEL = (a: string) => a.replace(/[._]/g, " ");
 
 export default async function SettingsPage() {
