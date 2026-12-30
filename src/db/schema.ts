@@ -304,9 +304,21 @@ export const extensionTokens = pgTable("extension_tokens", {
   tokenHash: text("token_hash").primaryKey(),
   userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
   label: text("label").notNull(),
+  /** extension: can only send offers. mobile: the iPhone app (reads your Stackwell data and sends offers). */
+  kind: text("kind").$type<"extension" | "mobile">().notNull().default("extension"),
   lastUsedAt: ts("last_used_at"),
   createdAt: createdAt(),
 }, (t) => [index("extension_tokens_user_idx").on(t.userId)]);
+
+/** One-time codes for connecting the iPhone app (PKCE): valid 5 minutes, single use, bound to the app's challenge. */
+export const mobileAuthCodes = pgTable("mobile_auth_codes", {
+  codeHash: text("code_hash").primaryKey(),
+  userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  challenge: text("challenge").notNull(),
+  expiresAt: ts("expires_at").notNull(),
+  usedAt: ts("used_at"),
+  createdAt: createdAt(),
+});
 
 export const benefitState = pgTable("benefit_state", {
   id: id(),

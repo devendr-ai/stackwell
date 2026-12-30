@@ -1,5 +1,6 @@
 import { cookies, headers } from "next/headers";
 import { NextResponse } from "next/server";
+import { safeNext } from "@/lib/next-path";
 import { decodeIdToken, exchangeCode, googleConfig, redirectUri, safeEqual, validateClaims, type OAuthState } from "@/lib/google";
 import { SESSION_COOKIE } from "@/lib/session";
 import { AuthError, rateLimit, signInWithGoogle } from "@/services/accounts";
@@ -31,7 +32,8 @@ export async function GET(req: Request) {
     const identity = validateClaims(decodeIdToken(idToken), { clientId: cfg.clientId, nonce: saved.nonce, nowSeconds: Math.floor(Date.now() / 1000) });
     const r = await signInWithGoogle(identity, h.get("user-agent"));
     const msg = r.created ? "Welcome to Stackwell. Add your first card to get started." : r.linked ? "Google is now linked to your account. Your old password was removed for safety; you can set a new one in Settings." : "";
-    const res = NextResponse.redirect(new URL("/dashboard" + (msg ? "?ok=" + encodeURIComponent(msg) : ""), url.origin));
+    const next = safeNext(saved.next);
+    const res = NextResponse.redirect(new URL(next ?? "/dashboard" + (msg ? "?ok=" + encodeURIComponent(msg) : ""), url.origin));
     res.cookies.set(SESSION_COOKIE, r.token, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", expires: r.expiresAt });
     res.cookies.delete({ name: OAUTH_COOKIE, path: "/api/auth/google" });
     return res;

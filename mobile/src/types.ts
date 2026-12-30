@@ -1,0 +1,20 @@
+export interface Home {
+  firstName: string; year: string; earnedYearCents: number; thisMonthCents: number; monthly: number[]; capturePct: number | null;
+  weekly: { from: string; to: string; earnedCents: number; missedCents: number; spentCents: number; purchases: number; days: { date: string; spentCents: number; wrongCard: boolean }[] };
+  offers: { savedYearCents: number; openOffers: number; offerValueCents: number; endingSoon: number };
+  activate: { card: string; multiplier: number; title: string; label: string; url: string | null }[];
+  recent: { id: string; merchant: string; logo: string | null; last4: string | null; card: string; amountCents: number; postedOn: string; ratePct: number | null }[];
+  best: { category: string; label: string; card: string | null; image: string | null; ratePct: number | null }[];
+}
+export interface Suggestion { kind: "merchant" | "category"; id: string; label: string; sub: string; logo: string | null }
+export interface QuickCard { cardId: string; name: string; issuer: string; last4: string | null; image: string | null; rateLabel: string; effectivePct: number; valueCents: number; ruleLabel: string }
+export interface Answer { query: string; where: string; merchantName: string | null; category: string; guessed: boolean; amountCents: number; cards: QuickCard[] }
+export interface CategoryBest { category: string; label: string; ranked: { name: string; last4: string | null; image: string | null; multiplier: number; cash: boolean; cpp: number; ratePct: number; rule: string }[] }
+export interface Offer {
+  id: string; merchant: string; logo: string | null; reward: string; card: string; state: string; expiresOn: string | null; minSpendCents: number | null;
+  reason: string | null; tier: "history" | "brand" | "other"; addUrl: string | null;
+  progress: { spentCents: number; pct: number | null; qualified: boolean; earnedCents: number; purchases: number } | null;
+}
+export interface Bank { issuer: string; name: string; offersUrl: string; cards: { name: string; last4: string | null; count: number; notAdded: number; syncedAt: string | null; stale: boolean }[] }
+export interface Offers { summary: { activeCards: number; openOffers: number; addedOffers: number; offerValueCents: number; savedYearCents: number; savedLifetimeCents: number; endingSoon: number }; banks: Bank[]; offers: Offer[] }
+export interface WalletCard { name: string; issuer: string; last4: string | null; image: string | null; balanceCents: number | null; limitCents: number | null; rewardsCents: number | null; points: number | null; unit: string; feeCents: number | null; dueDate: string | null }

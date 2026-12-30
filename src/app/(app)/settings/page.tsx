@@ -68,7 +68,7 @@ export default async function SettingsPage() {
           </form>
         </Panel>
 
-        <Panel id="extension" title="Browser extension: card offers" sub="Stackwell Offer Sync reads the offers on your bank's offers page while you are signed in and updates your list here. Read-only: it never clicks or changes anything at your bank and never sees your bank password.">
+        <Panel id="extension" title="Connected apps and browser extension" sub="Stackwell Offer Sync reads the offers on your bank's offers page while you are signed in and updates your list here. Read-only: it never clicks or changes anything at your bank and never sees your bank password.">
           <ol className="list-decimal space-y-1.5 pl-5 text-sm">
             <li><a className="link" href="/stackwell-offer-sync.zip" download>Download the extension</a> and unzip it.</li>
             <li>In Chrome, open <code>chrome://extensions</code>, turn on <strong>Developer mode</strong>, click <strong>Load unpacked</strong>, and choose the unzipped folder.</li>
@@ -79,7 +79,7 @@ export default async function SettingsPage() {
           {tokens.length > 0 && (
             <ul className="mt-4 divide-y divide-line rounded-xl border border-line text-sm">{tokens.map((t) => (
               <li key={t.id} className="flex items-center gap-3 px-3 py-2.5">
-                <span className="min-w-0 flex-1"><span className="block font-medium">{t.label}</span><span className="block text-[12.5px] text-muted">Created {dateTime(t.createdAt)} · {t.lastUsedAt ? `last used ${dateTime(t.lastUsedAt)}` : "not used yet"}</span></span>
+                <span className="min-w-0 flex-1"><span className="block font-medium">{t.kind === "mobile" ? "iPhone app" : "Browser extension"} · {t.label}</span><span className="block text-[12.5px] text-muted">Created {dateTime(t.createdAt)} · {t.lastUsedAt ? `last used ${dateTime(t.lastUsedAt)}` : "not used yet"}</span></span>
                 <form action={revokeTokenAction}><input type="hidden" name="id" value={t.id} /><Submit className="btn btn-danger btn-sm" confirm="Revoke this token? The extension using it will stop syncing.">Revoke</Submit></form>
               </li>))}
             </ul>

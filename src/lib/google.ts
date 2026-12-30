@@ -17,7 +17,7 @@ export const googleEnabled = () => googleConfig() !== null;
 
 export const redirectUri = (origin: string) => `${(process.env.APP_URL || origin).replace(/\/$/, "")}/api/auth/google/callback`;
 
-export interface OAuthState { state: string; nonce: string; verifier: string }
+export interface OAuthState { state: string; nonce: string; verifier: string; next?: string | null }
 
 export function newOAuthState(): OAuthState {
   const rand = () => crypto.randomBytes(32).toString("base64url");

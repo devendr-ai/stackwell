@@ -1,17 +1,46 @@
 {
   "manifest_version": 3,
   "name": "Stackwell Offer Sync",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Reads the card offers on your bank's offers page and keeps your Stackwell offer list current. Read-only: never clicks or changes anything at your bank.",
-  "permissions": ["storage"],
-  "host_permissions": ["https://stackwell-delta.vercel.app/*", "http://localhost:3100/*"],
-  "background": { "service_worker": "background.js" },
-  "content_scripts": [{
-    "matches": ["https://global.americanexpress.com/*", "https://*.chase.com/*", "https://online.citi.com/*", "https://*.capitalone.com/*", "https://capitaloneoffers.com/*"],
-    "js": ["content.js"],
-    "run_at": "document_idle"
-  }],
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "https://stackwell-delta.vercel.app/*",
+    "http://localhost:3100/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://global.americanexpress.com/*",
+        "https://*.chase.com/*",
+        "https://online.citi.com/*",
+        "https://*.capitalone.com/*",
+        "https://capitaloneoffers.com/*"
+      ],
+      "js": [
+        "reader.js",
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
   "options_page": "options.html",
-  "action": { "default_title": "Stackwell Offer Sync", "default_icon": { "16": "icons/16.png", "48": "icons/48.png", "128": "icons/128.png" } },
-  "icons": { "16": "icons/16.png", "48": "icons/48.png", "128": "icons/128.png" }
+  "action": {
+    "default_title": "Stackwell Offer Sync",
+    "default_icon": {
+      "16": "icons/16.png",
+      "48": "icons/48.png",
+      "128": "icons/128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/16.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  }
 }

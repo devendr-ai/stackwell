@@ -2,6 +2,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { withParam, safeMessage } from "@/lib/action";
+import { safeNext } from "@/lib/next-path";
 import { clearSessionCookie, sessionToken, setSessionCookie } from "@/lib/session";
 import { createSession, rateLimit, revokeSession, signIn, signUp } from "@/services/accounts";
 
@@ -11,7 +12,8 @@ async function clientKey() {
 }
 
 export async function loginAction(formData: FormData) {
-  let dest = "/dashboard";
+  const next = safeNext(formData.get("next"));
+  let dest = next ?? "/dashboard";
   try {
     await rateLimit(`login-ip:${await clientKey()}`, 30, 15 * 60);
     const { token, expiresAt } = await signIn({ email: String(formData.get("email") ?? ""), password: String(formData.get("password") ?? ""), userAgent: (await headers()).get("user-agent") });
@@ -19,7 +21,7 @@ export async function loginAction(formData: FormData) {
   } catch (e) {
     const msg = safeMessage(e);
     if (!msg) console.error("[auth] login failed unexpectedly", e);
-    dest = withParam("/login", "err", msg ?? "Could not sign in. Please try again.");
+    dest = withParam(next ? `/login?next=${encodeURIComponent(next)}` : "/login", "err", msg ?? "Could not sign in. Please try again.");
   }
   redirect(dest);
 }

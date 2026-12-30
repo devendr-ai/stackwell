@@ -27,7 +27,7 @@ export async function createExtensionToken(userId: string, label: string): Promi
 
 export async function listExtensionTokens(userId: string) {
   const db = await getDb();
-  return db.select({ id: s.extensionTokens.tokenHash, label: s.extensionTokens.label, lastUsedAt: s.extensionTokens.lastUsedAt, createdAt: s.extensionTokens.createdAt })
+  return db.select({ id: s.extensionTokens.tokenHash, label: s.extensionTokens.label, kind: s.extensionTokens.kind, lastUsedAt: s.extensionTokens.lastUsedAt, createdAt: s.extensionTokens.createdAt })
     .from(s.extensionTokens).where(eq(s.extensionTokens.userId, userId)).orderBy(desc(s.extensionTokens.createdAt));
 }
 
@@ -39,7 +39,8 @@ export async function revokeExtensionToken(userId: string, tokenHash: string) {
 
 /** Resolves a bearer token to its user, recording when it was last used. */
 export async function userForExtensionToken(token: string | null | undefined): Promise<string | null> {
-  if (!token || !token.startsWith("swx_") || token.length > 100) return null;
+  // Extension tokens (swx_) and iPhone-app tokens (swm_) can both send offers.
+  if (!token || !(token.startsWith("swx_") || token.startsWith("swm_")) || token.length > 120) return null;
   const db = await getDb();
   const [row] = await db.update(s.extensionTokens).set({ lastUsedAt: new Date() }).where(eq(s.extensionTokens.tokenHash, sha256(token))).returning({ userId: s.extensionTokens.userId });
   return row?.userId ?? null;
