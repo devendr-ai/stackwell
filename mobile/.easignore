@@ -1,0 +1,10 @@
+# Same as .gitignore, except eas-project.local.json is uploaded so cloud builds know the project.
+node_modules/
+.expo/
+dist/
+web-build/
+ios/
+android/
+*.p8
+*.p12
+*.mobileprovision
