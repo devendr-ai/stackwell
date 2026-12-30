@@ -5,6 +5,7 @@ import { categoryLabel } from "@/domain/categories";
 import { addDays, today } from "@/domain/dates";
 import { recommend } from "@/domain/engine";
 import { issuerIdOf, ISSUERS } from "@/domain/offer-text";
+import { groupOffers } from "@/domain/offer-group";
 import { activity, weeklyInsights } from "./activity";
 import { offerSyncStatus } from "./browser-offers";
 import { rewardInsights } from "./insights";
@@ -67,13 +68,16 @@ export async function mobileOffers(userId: string, on = today()) {
       (acc[c.issuer] ??= { issuer: c.issuer, name: c.issuerName, offersUrl: c.offersUrl, cards: [] }).cards.push({ name: c.name, last4: c.last4, count: c.count, notAdded: c.notAdded, syncedAt: c.syncedAt ? c.syncedAt.toISOString() : null, stale: c.stale });
       return acc;
     }, {})),
-    offers: offers.map((o) => {
-      const p = track.progress.get(o.id);
-      const issuer = issuerOf.get(o.userCardId);
+    // One entry per offer across cards ("Chevron 2% back · on 4 cards"), in ranking order.
+    offers: groupOffers(offers).map((g) => {
+      const o = g.first;
+      const prog = g.items.map((x) => track.progress.get(x.id)).filter(Boolean).sort((a, b) => (b!.pct ?? 0) - (a!.pct ?? 0))[0] ?? null;
       return {
-        id: o.id, merchant: o.merchant, logo: merchantLogoUrl(o.merchant), reward: describeOfferReward(o), card: o.cardName, state: o.state, expiresOn: o.expiresOn, minSpendCents: o.minSpendCents,
-        reason: o.relevance.reason, tier: o.relevance.tier, addUrl: o.state === "available" && issuer ? ISSUERS[issuer].offersUrl : null,
-        progress: p ? { spentCents: p.spentCents, pct: p.pct, qualified: p.qualified, earnedCents: p.earnedCents, purchases: p.purchases } : null,
+        id: g.key, merchant: o.merchant, logo: merchantLogoUrl(o.merchant), reward: describeOfferReward(o), state: g.addedCount ? "activated" : "available", expiresOn: g.expiresOn, minSpendCents: o.minSpendCents,
+        reason: o.relevance.reason, tier: o.relevance.tier, addedCount: g.addedCount,
+        cards: g.items.map((x) => { const issuer = issuerOf.get(x.userCardId); return { name: x.cardName, added: x.state === "activated", addUrl: x.state === "available" && issuer ? ISSUERS[issuer].offersUrl : null }; }),
+        card: o.cardName, addUrl: g.items.find((x) => x.state === "available") && issuerOf.get(g.items.find((x) => x.state === "available")!.userCardId) ? ISSUERS[issuerOf.get(g.items.find((x) => x.state === "available")!.userCardId)!].offersUrl : null,
+        progress: prog ? { spentCents: prog.spentCents, pct: prog.pct, qualified: prog.qualified, earnedCents: prog.earnedCents, purchases: prog.purchases } : null,
       };
     }),
   };

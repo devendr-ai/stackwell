@@ -7,12 +7,16 @@ import { findMerchant, merchantById, searchMerchants } from "@/domain/merchants"
 import { rate } from "@/lib/describe";
 import { recommend } from "@/domain/engine";
 import { categoryFromName, historyCategory, historyStores } from "@/domain/merchant-guess";
+import { groupOffers } from "@/domain/offer-group";
+import { sameMerchant } from "@/domain/offer-track";
+import { describeOfferReward, listOffers } from "@/services/offers";
 import { overpassQuery, toPlaces, type OsmElement } from "@/domain/places";
 import { engineInputs, listTransactions, recommendFor } from "@/services/wallet";
 
 export interface QuickSuggestion { kind: "merchant" | "category" | "history"; id: string; label: string; sub: string; logo: string | null }
 export interface QuickCard { cardId: string; name: string; issuer: string; last4: string | null; image: string | null; rateLabel: string; effectivePct: number; valueCents: number; ruleLabel: string }
-export interface QuickAnswer { query: string; where: string; merchantName: string | null; basis: "merchant" | "history" | "name" | "category" | "unknown"; basisNote: string | null; category: string; guessed: boolean; amountCents: number; cards: QuickCard[] }
+export interface QuickOffer { merchant: string; reward: string; cards: { name: string; added: boolean }[]; expiresOn: string | null }
+export interface QuickAnswer { offers: QuickOffer[]; query: string; where: string; merchantName: string | null; basis: "merchant" | "history" | "name" | "category" | "unknown"; basisNote: string | null; category: string; guessed: boolean; amountCents: number; cards: QuickCard[] }
 
 /** Suggestions and the best cards for what the user typed in the ⌘K bar. Read-only. */
 export async function quickBest(userId: string, input: string, pick?: { kind: "merchant" | "category" | "history"; id: string }): Promise<{ suggestions: QuickSuggestion[]; answer: QuickAnswer | null }> {
@@ -50,7 +54,11 @@ export async function quickBest(userId: string, input: string, pick?: { kind: "m
       rateLabel: rate(e.segments[0]?.multiplier ?? 0, e.programKind), effectivePct: e.effectiveRatePct, valueCents: e.totalValueCents, ruleLabel: e.appliedRuleLabel,
     };
   });
-  return { suggestions, answer: { query: q, merchantName: merchant?.name ?? null, basis, basisNote, where: merchant?.name ?? (pick?.kind === "category" ? categoryLabel(category) : pick?.kind === "history" ? pick.id : q), category, guessed, amountCents, cards } };
+  // Card-linked offers at this store, one entry per offer across cards.
+  const storeName = merchant?.name ?? (pick?.kind === "history" ? pick.id : q);
+  const open = (await listOffers(user.id, { state: "open" })).filter((o) => (merchant && o.merchantId === merchant.id) || sameMerchant({ merchant: storeName, merchantId: null }, { merchant: o.merchant, merchantId: null }));
+  const offers: QuickOffer[] = groupOffers(open).slice(0, 4).map((g) => ({ merchant: g.first.merchant, reward: describeOfferReward(g.first), expiresOn: g.expiresOn, cards: g.items.map((x) => ({ name: x.cardName, added: x.state === "activated" })) }));
+  return { suggestions, answer: { offers, query: q, merchantName: merchant?.name ?? null, basis, basisNote, where: merchant?.name ?? (pick?.kind === "category" ? categoryLabel(category) : pick?.kind === "history" ? pick.id : q), category, guessed, amountCents, cards } };
 }
 
 export interface NearbyPlace { id: string; name: string; categoryLabel: string; category: string; distanceM: number; card: { name: string; image: string | null; issuer: string; last4: string | null; effectivePct: number } | null }

@@ -3,6 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { addDays, today } from "@/domain/dates";
 import { rankOffers, spendIndex } from "@/domain/offer-rank";
+import { isBadgeMerchant } from "@/domain/offer-text";
 import { assertNoCardNumber } from "@/domain/guards";
 import { findMerchant } from "@/domain/merchants";
 import { audit } from "@/lib/audit";
@@ -82,6 +83,8 @@ export async function listOffers(userId: string, f: OfferFilters = {}) {
   const q = (f.q ?? "").trim().toLowerCase();
   const rank: Record<OfferState, number> = { activated: 0, available: 1, used: 2, expired: 3 };
   return rows.map((o) => ({ ...o, state: offerState(o, on), cardName: cardName.get(o.userCardId) ?? "Removed card" }))
+    // Older syncs could store a tile badge ("2d left", "cardArt") as the merchant; those aren't real offers to show.
+    .filter((o) => !isBadgeMerchant(o.merchant))
     .filter((o) => (!q || o.merchant.toLowerCase().includes(q) || (o.terms ?? "").toLowerCase().includes(q)))
     .filter((o) => !f.cardId || o.userCardId === f.cardId)
     .filter((o) => !f.favorites || o.favorite)

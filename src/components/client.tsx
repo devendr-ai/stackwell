@@ -112,7 +112,8 @@ export function MobileTopBar({ items, initial, name, signOut }: { items: NavItem
   const pill = "grid h-10 w-10 place-items-center rounded-full border border-line bg-surface text-ink shadow-sm";
   return (
     <div className="flex items-center gap-2">
-      <button type="button" aria-label="Find the best card" onClick={() => window.dispatchEvent(new Event("stackwell:open-search"))} className={pill}><Search className="h-[18px] w-[18px]" /></button>
+      {/* On Offers, search means searching offers; everywhere else it finds the best card for a store. */}
+      <button type="button" aria-label={pathname.startsWith("/offers") ? "Search offers" : "Find the best card"} onClick={() => window.dispatchEvent(new Event(pathname.startsWith("/offers") ? "stackwell:focus-offer-search" : "stackwell:open-search"))} className={pill}><Search className="h-[18px] w-[18px]" /></button>
       <Link href="/notifications" aria-label={`Notifications${notif?.badge ? `, ${notif.badge} unread` : ""}`} className={`${pill} relative`}>
         <Bell className="h-[18px] w-[18px]" />
         {!!notif?.badge && <span className="num absolute -right-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1 text-[10.5px] font-bold text-accent-ink">{notif.badge}</span>}

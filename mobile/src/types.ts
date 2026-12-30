@@ -8,11 +8,12 @@ export interface Home {
 }
 export interface Suggestion { kind: "merchant" | "category" | "history"; id: string; label: string; sub: string; logo: string | null }
 export interface QuickCard { cardId: string; name: string; issuer: string; last4: string | null; image: string | null; rateLabel: string; effectivePct: number; valueCents: number; ruleLabel: string }
-export interface Answer { query: string; where: string; merchantName: string | null; basis: string; basisNote: string | null; category: string; guessed: boolean; amountCents: number; cards: QuickCard[] }
+export interface Answer { offers: { merchant: string; reward: string; cards: { name: string; added: boolean }[]; expiresOn: string | null }[]; query: string; where: string; merchantName: string | null; basis: string; basisNote: string | null; category: string; guessed: boolean; amountCents: number; cards: QuickCard[] }
 export interface CategoryBest { category: string; label: string; ranked: { name: string; last4: string | null; image: string | null; multiplier: number; cash: boolean; cpp: number; ratePct: number; rule: string }[] }
 export interface Offer {
   id: string; merchant: string; logo: string | null; reward: string; card: string; state: string; expiresOn: string | null; minSpendCents: number | null;
-  reason: string | null; tier: "history" | "brand" | "other"; addUrl: string | null;
+  reason: string | null; tier: "history" | "brand" | "other"; addUrl: string | null; addedCount: number;
+  cards: { name: string; added: boolean; addUrl: string | null }[];
   progress: { spentCents: number; pct: number | null; qualified: boolean; earnedCents: number; purchases: number } | null;
 }
 export interface Bank { issuer: string; name: string; offersUrl: string; cards: { name: string; last4: string | null; count: number; notAdded: number; syncedAt: string | null; stale: boolean }[] }

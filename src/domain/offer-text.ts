@@ -69,6 +69,11 @@ export function parseOfferText(text: string, on: string): ParsedOffer | null {
 }
 
 /** Cleans the merchant line from a tile: drops badges like "New" or "Online only" and trims length. */
+/** Badges and labels on offer tiles that are not a merchant ("2d left", "cardArt", "In Store", "New"). */
+const BADGE = /^(new|online|online only|in[- ]?store|in[- ]?store only|limited time|ending soon|expiring soon|ends soon|added|add to card|card ?art|offer|special offer|featured|\d+\s*(d|days?|h|hrs?|hours?)\s*left|last day|today only|\d+%?)$/i;
+export const isBadgeMerchant = (s: string) => !s.trim() || BADGE.test(s.trim());
+
 export function cleanMerchant(s: string): string {
-  return s.replace(/\b(new|online only|in-store only|online|in-store|limited time|ending soon|added|add to card)\b/gi, "").replace(/\s{2,}/g, " ").replace(/^[\s·•|:-]+|[\s·•|:-]+$/g, "").slice(0, 80);
+  const out = s.replace(/\b(new|online only|in-store only|online|in-store|limited time|ending soon|added|add to card|card ?art)\b/gi, "").replace(/\b\d+\s*(d|days?)\s*left\b/gi, "").replace(/\s{2,}/g, " ").replace(/^[\s·•|:-]+|[\s·•|:-]+$/g, "").slice(0, 80);
+  return isBadgeMerchant(out) ? "" : out;
 }

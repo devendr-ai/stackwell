@@ -64,6 +64,12 @@ export function BestScreen({ focusSearch }: { focusSearch: number }) {
           <Text style={[s.muted, { marginTop: 8 }]}>Earns on {best.ruleLabel}</Text>
           {answer.basisNote ? <Text style={[s.muted, { marginTop: 6, color: C.accentDark }]}>{answer.basisNote}</Text> : null}
           {answer.guessed && <Text style={[s.muted, { color: C.warn, marginTop: 6 }]}>We don&apos;t recognize “{answer.query}”, so this uses the Everything else category.</Text>}
+          {answer.offers.length > 0 && (
+            <View style={{ marginTop: 10, backgroundColor: C.goodSoft, borderRadius: 12, padding: 10 }}>
+              <Text style={{ fontSize: 12, fontWeight: "800", color: C.good, letterSpacing: 0.5 }}>OFFERS AT {answer.where.toUpperCase()}</Text>
+              {answer.offers.map((o, i) => <Text key={i} style={{ marginTop: 4, color: C.ink }}><Text style={{ fontWeight: "800", color: C.good }}>{o.reward}</Text> · {o.cards.map((c) => `${c.name}${c.added ? " (added)" : ""}`).join(", ")}</Text>)}
+            </View>
+          )}
           {answer.cards.slice(1).map((c, i) => <Text key={c.cardId} style={[s.muted, { marginTop: 6 }]}>{i + 2}. {c.name} · {c.rateLabel} · {money(c.valueCents)}</Text>)}
         </Card>
       )}

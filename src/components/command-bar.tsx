@@ -139,6 +139,15 @@ export function CommandBar() {
               </div>
               {answer.basisNote && <p className="mt-3 rounded-lg bg-info-soft px-3 py-2 text-[13px] text-info">{answer.basisNote}</p>}
               {answer.guessed && <p className="mt-3 rounded-lg bg-warn-soft px-3 py-2 text-[13px] text-warn">We don&apos;t recognize “{answer.query}”, so this uses the Everything else category.</p>}
+              {answer.offers.length > 0 && (
+                <div className="mt-4 rounded-2xl bg-good-soft/60 p-3">
+                  <div className="text-[12px] font-semibold uppercase tracking-wider text-good">Offers at {answer.where}</div>
+                  <ul className="mt-1.5 space-y-1.5 text-sm">{answer.offers.map((o, i) => (
+                    <li key={i}><span className="font-semibold text-good">{o.reward}</span> <span className="text-muted">· {o.cards.map((c) => `${c.name}${c.added ? " (added)" : ""}`).join(", ")}</span></li>
+                  ))}</ul>
+                  <Link href={`/offers?q=${encodeURIComponent(answer.offers[0].merchant)}`} onClick={close} className="mt-1.5 inline-flex items-center gap-1 text-[13px] font-medium text-accent">See these offers <ArrowRight className="h-3.5 w-3.5" /></Link>
+                </div>
+              )}
               {answer.cards.length > 1 && (
                 <ol className="mt-4 space-y-1.5 border-t border-line pt-3 text-sm">
                   {answer.cards.slice(1).map((c, i) => <li key={c.cardId} className="flex items-center gap-2"><span className="w-5 text-muted">{i + 2}.</span><span className="min-w-0 flex-1 truncate">{c.name}</span><span className="num text-muted">{c.rateLabel} · {money(c.valueCents)}</span></li>)}
