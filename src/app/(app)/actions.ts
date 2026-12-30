@@ -5,7 +5,7 @@ import { CatalogSourceDisabledError } from "@/catalog/adapter";
 import { CATEGORIES, isKnownCategory } from "@/domain/categories";
 import { quarterOf, today } from "@/domain/dates";
 import type { Verification } from "@/domain/types";
-import { activateOfferViaProvider, connect, reconnect, revokeAllConnections, revokeConnection, syncNow } from "@/integrations/service";
+import { activateOfferViaProvider, connect, listConnections, reconnect, revokeAllConnections, revokeConnection, syncNow } from "@/integrations/service";
 import type { Scope } from "@/integrations/types";
 import { handlers, tick } from "@/jobs/handlers";
 import { retryDeadJob, runDueJobs } from "@/jobs/queue";
@@ -270,6 +270,22 @@ export async function syncAction(f: FormData) {
     const r = await syncNow(u.id, str(f, "id"));
     if (!r.ok) throw new UserError(`Sync failed: ${r.error} Your cards still show the last successful sync.`);
     return `Synced. ${r.stats.transactionsAdded} new transaction(s), ${r.stats.offersAdded} new offer(s).`;
+  });
+}
+
+/** Syncs every active bank connection, one after another. */
+export async function syncAllAction(f: FormData) {
+  await act(f, "/accounts", async (u) => {
+    const conns = (await listConnections(u.id)).filter((c) => c.status === "active");
+    if (!conns.length) throw new UserError("No connected banks to sync.");
+    let added = 0;
+    const failed: string[] = [];
+    for (const c of conns) {
+      const r = await syncNow(u.id, c.id).catch((e: unknown) => ({ ok: false as const, error: e instanceof Error ? e.message : "error" }));
+      if (r.ok) added += r.stats.transactionsAdded; else failed.push(c.institutionName);
+    }
+    if (failed.length === conns.length) throw new UserError(`Sync failed for ${failed.join(", ")}. Your cards still show the last successful sync.`);
+    return `Synced ${conns.length - failed.length} of ${conns.length} bank${conns.length === 1 ? "" : "s"}. ${added} new transaction(s).${failed.length ? ` Failed: ${failed.join(", ")}.` : ""}`;
   });
 }
 

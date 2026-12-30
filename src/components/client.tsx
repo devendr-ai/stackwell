@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useFormStatus } from "react-dom";
-import { Bell, ChartPie, Landmark, Compass, Gift, LayoutDashboard, Link2, Search, Settings, ShieldCheck, Sparkles, Tag, TrendingDown, Wallet } from "lucide-react";
+import { Bell, ChartPie, Landmark, Compass, Gift, LayoutDashboard, Link2, Search, Settings, ShieldCheck, Sparkles, Receipt, Repeat, Tag, TrendingDown, Wallet } from "lucide-react";
 import { useEffect, useRef } from "react";
 import type { ReactNode } from "react";
 
@@ -36,7 +36,7 @@ export function Flash() {
   );
 }
 
-const ICONS = { accounts: Landmark, overview: LayoutDashboard, wallet: Wallet, best: Sparkles, offers: Tag, benefits: Gift, analytics: ChartPie, discover: Compass, connections: Link2, notifications: Bell, settings: Settings, admin: ShieldCheck, missed: TrendingDown } as const;
+const ICONS = { accounts: Landmark, overview: LayoutDashboard, wallet: Wallet, best: Sparkles, offers: Tag, benefits: Gift, analytics: ChartPie, discover: Compass, connections: Link2, notifications: Bell, settings: Settings, admin: ShieldCheck, missed: TrendingDown, transactions: Receipt, recurring: Repeat } as const;
 export interface NavItem { href: string; label: string; icon: keyof typeof ICONS; badge?: number }
 
 export function NavLinks({ items, orientation }: { items: NavItem[]; orientation: "side" | "bar" }) {

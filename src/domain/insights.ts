@@ -186,3 +186,44 @@ export function monthlyEarned(cards: EngineCard[], txns: InsightTxn[], fromMonth
   }
   return out;
 }
+
+/* --------------------------- per-transaction pricing --------------------------- */
+
+export interface PricedTxn {
+  earnedCents: number;
+  /** Points or miles earned; null for cash-back cards. */
+  points: number | null;
+  unitLabel: string;
+  ratePct: number;
+  /** A better card held that day, when it beats the used card by at least 25¢. */
+  better: { cardId: string; cardName: string; valueCents: number; why: string } | null;
+}
+
+/** Prices each purchase on the card used and, unless `skipBetter`, finds a better card held that day. */
+export function pricePurchases(
+  cards: EngineCard[],
+  purchases: InsightTxn[],
+  opts: { heldOn?: (cardId: string, date: string) => boolean; skipBetter?: boolean; minGapCents?: number } = {},
+): Map<string, PricedTxn> {
+  const heldOn = opts.heldOn ?? ((id: string) => cards.find((c) => c.id === id)?.active ?? false);
+  const byId = new Map(cards.map((c) => [c.id, { ...c, capSpentCents: {} }]));
+  const out = new Map<string, PricedTxn>();
+  for (const t of purchases) {
+    const used = byId.get(t.cardId);
+    if (!used || t.amountCents <= 0) continue;
+    const base = { amountCents: t.amountCents, category: t.category, merchantId: t.merchantId, merchantName: t.merchant, date: t.postedOn };
+    const evalFor = (c: EngineCard) => evaluateCard(c, { ...base, viaPortal: !!t.portalIssuer && issuerKey(c.issuerName) === t.portalIssuer }, [], VALUE_ONLY);
+    const u = evalFor(used);
+    let better: PricedTxn["better"] = null;
+    const locked = !!t.portalIssuer && issuerKey(used.issuerName) === t.portalIssuer;
+    if (!opts.skipBetter && !locked) {
+      for (const c of byId.values()) {
+        if (c.id === used.id || !heldOn(c.id, t.postedOn)) continue;
+        const e = evalFor(c);
+        if (e.rewardValueCents - u.rewardValueCents >= (opts.minGapCents ?? 25) && (!better || e.rewardValueCents > better.valueCents)) better = { cardId: c.id, cardName: c.name, valueCents: e.rewardValueCents, why: why(e) };
+      }
+    }
+    out.set(t.id, { earnedCents: u.rewardValueCents, points: u.programKind === "cash" ? null : Math.round(u.points), unitLabel: u.unitLabel, ratePct: u.effectiveRatePct, better });
+  }
+  return out;
+}

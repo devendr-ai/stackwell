@@ -12,7 +12,8 @@ import { loadCards } from "@/catalog/service";
 import { ago } from "@/lib/format";
 import { requireUser } from "@/lib/session";
 import { getWallet, type WalletItem } from "@/services/wallet";
-import { identifyCardAction, mergeCardAction, reconnectAction, removeCardsAction, syncAction } from "../actions";
+import { identifyCardAction, mergeCardAction, reconnectAction, removeCardsAction, syncAction, syncAllAction } from "../actions";
+import { HomeTabs } from "@/components/home-tabs";
 
 export const metadata = { title: "Accounts" };
 const DOT: Record<Health, string> = { healthy: "bg-good", never_synced: "bg-warn", stale: "bg-warn", error: "bg-danger", reauth_required: "bg-danger", revoked: "bg-muted" };
@@ -47,7 +48,8 @@ export default async function AccountsPage() {
 
   return (
     <>
-      <PageHeader icon={<Landmark />} title="Accounts" sub={total ? `${total} account${total === 1 ? "" : "s"} · ${lastSync ? `last sync ${ago(lastSync)}` : "no syncs yet"}` : "Add a bank to bring its cards into your wallet."} actions={<Link href="/accounts/add" className="btn btn-primary"><Plus className="h-4 w-4" /> Add account</Link>} />
+      <HomeTabs />
+      <PageHeader icon={<Landmark />} title="Accounts" sub={total ? `${total} account${total === 1 ? "" : "s"} · ${lastSync ? `last sync ${ago(lastSync)}` : "no syncs yet"}` : "Add a bank to bring its cards into your wallet."} actions={<>{live.length > 0 && <form action={syncAllAction}><input type="hidden" name="_back" value="/accounts" /><Submit className="btn btn-secondary" pendingText="Syncing…"><RefreshCw className="h-4 w-4" /> Sync all</Submit></form>}<Link href="/accounts/add" className="btn btn-primary"><Plus className="h-4 w-4" /> Add account</Link></>} />
       <div className="mb-6">{plaidProvider.info.status === "available" && plaidAllowedFor(user.email)
         ? <Notice tone="info" title="Two ways to add accounts">Connect a bank with Plaid to sync balances, due dates, and transactions automatically, or pick your bank and choose your cards to enter balances by hand. Manual tiles can be removed with the trash button. Stackwell never asks for bank passwords.</Notice>
         : <Notice tone="info" title="How accounts are added">Pick your bank and choose the cards you hold, then enter balances by hand. You can try automatic sync with the built-in sandbox bank; its data is simulated and labeled. Stackwell never asks for bank passwords.</Notice>}</div>

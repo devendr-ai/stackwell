@@ -91,3 +91,13 @@ describe("preparing card activity", () => {
     expect(r.missed[0].bestWhy).toMatch(/4% cash back on .* = \$4\.00/);
   });
 });
+
+describe("per-transaction pricing", () => {
+  it("prices each purchase and names a better card only when it beats the used one", async () => {
+    const { pricePurchases } = await import("@/domain/insights");
+    const m = pricePurchases([flat1, grocery4], [txn("wf", "flat1", "groceries", 10000), txn("gas", "flat1", "gas", 5000)]);
+    expect(m.get("wf")).toMatchObject({ earnedCents: 100, ratePct: 1, points: null, better: { cardId: "grocery4", valueCents: 400 } });
+    expect(m.get("gas")!.better).toBeNull();
+    expect(pricePurchases([flat1, grocery4], [txn("wf", "flat1", "groceries", 10000)], { skipBetter: true }).get("wf")!.better).toBeNull();
+  });
+});

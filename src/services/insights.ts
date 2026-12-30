@@ -6,7 +6,8 @@ import { engineInputs, listTransactions } from "./wallet";
 /** Fewer priced purchases than this and the capture rate is too noisy to show. */
 export const MIN_PURCHASES = 5;
 
-async function inputs(userId: string, from: string, to: string) {
+/** Wallet, raw activity and refund-netted purchases for [from, to]. Shared by insights, transactions and analytics. */
+export async function activityInputs(userId: string, from: string, to: string) {
   const { wallet, cards } = await engineInputs(userId, to);
   // Refunds can post weeks after the purchase, so look back further than the window and net them first.
   const rows = await listTransactions(userId, { from: addDays(from, -120), to });
@@ -22,7 +23,7 @@ async function inputs(userId: string, from: string, to: string) {
     return uc.isActive;
   };
   const inWindow = <T extends { postedOn: string }>(xs: T[]) => xs.filter((t) => t.postedOn >= from && t.postedOn <= to);
-  return { wallet, cards, purchases: inWindow(purchases), excluded: inWindow(excluded), heldOn, syncedCount: rows.filter((t) => t.source === "provider").length };
+  return { wallet, cards, rows: inWindow(rows), purchases: inWindow(purchases), excluded: inWindow(excluded), heldOn, syncedCount: rows.filter((t) => t.source === "provider").length };
 }
 
 export interface RewardInsights { year: CaptureResult; monthly: { month: string; earnedCents: number }[]; enough: boolean; syncedCount: number }
@@ -30,7 +31,7 @@ export interface RewardInsights { year: CaptureResult; monthly: { month: string;
 /** Year-to-date capture and the 12-month earnings trend for the Overview. */
 export async function rewardInsights(userId: string, on = today()): Promise<RewardInsights> {
   const from12 = `${addMonths(on, -11).slice(0, 7)}-01`;
-  const { cards, purchases, heldOn, syncedCount } = await inputs(userId, from12, on);
+  const { cards, purchases, heldOn, syncedCount } = await activityInputs(userId, from12, on);
   const year = rewardCapture(cards, purchases.filter((t) => t.postedOn >= `${on.slice(0, 4)}-01-01`), { heldOn });
   return { year, monthly: monthlyEarned(cards, purchases, from12.slice(0, 7), on.slice(0, 7)), enough: year.pricedCount >= MIN_PURCHASES, syncedCount };
 }
@@ -39,7 +40,7 @@ export interface MissedReview { result: CaptureResult; excluded: ExcludedTxn[]; 
 
 /** Purchases in [from, to] where another card held that day would have earned more. */
 export async function missedRewards(userId: string, from: string, to: string): Promise<MissedReview> {
-  const { wallet, cards, purchases, excluded, heldOn, syncedCount } = await inputs(userId, from, to);
+  const { wallet, cards, purchases, excluded, heldOn, syncedCount } = await activityInputs(userId, from, to);
   const result = rewardCapture(cards, purchases, { heldOn });
   return { result, excluded, cardNames: new Map(wallet.map((w) => [w.uc.id, w.displayName])), enough: result.pricedCount >= MIN_PURCHASES, syncedCount };
 }

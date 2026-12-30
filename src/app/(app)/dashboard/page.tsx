@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, CalendarClock, CreditCard, Gift, Landmark, Percent, Plus, Sparkles, Tag, Wallet } from "lucide-react";
+import { ArrowRight, CalendarClock, CreditCard, Gift, Landmark, Percent, Plus, Receipt, Sparkles, Tag, Wallet } from "lucide-react";
 import { CardArt } from "@/components/card-art";
 import { SearchTrigger } from "@/components/command-bar";
 import { Celebrate, CountUp, Rings } from "@/components/motion";
@@ -15,23 +15,28 @@ import { dateShort, inDays, money, money0, pct } from "@/lib/format";
 import { requireUser } from "@/lib/session";
 import { benefitsOverview, listTrackers } from "@/services/benefits";
 import { rewardInsights, MIN_PURCHASES } from "@/services/insights";
+import { activity, weeklyInsights } from "@/services/activity";
+import { WeeklyCard } from "@/components/weekly";
+import { HomeTabs } from "@/components/home-tabs";
 import { describeOfferReward, rankedOffers } from "@/services/offers";
 import { engineInputs, listTransactions } from "@/services/wallet";
 
 export const metadata = { title: "Overview" };
 const TOP_CATEGORIES = ["dining", "groceries", "gas", "flights", "hotels", "online_shopping", "streaming", "other"];
 
-export default async function Dashboard() {
+export default async function Dashboard({ searchParams }: { searchParams: Promise<{ week?: string }> }) {
+  const weekOffset = Math.min(0, Math.max(-52, Math.trunc(Number((await searchParams).week ?? -1)) || 0));
   const user = await requireUser();
   const on = today();
   const first = user.name.split(" ")[0];
-  const [{ wallet, cards, offers: engineOffers, preference }, offers, benefits, trackers, connections, txns, insights] = await Promise.all([
-    engineInputs(user.id, on), rankedOffers(user.id, { state: "open" }, on), benefitsOverview(user.id, on), listTrackers(user.id, on), listConnections(user.id), listTransactions(user.id, { from: addDays(on, -29), to: on }), rewardInsights(user.id, on),
+  const [{ wallet, cards, offers: engineOffers, preference }, offers, benefits, trackers, connections, txns, insights, weekly, recentActivity] = await Promise.all([
+    engineInputs(user.id, on), rankedOffers(user.id, { state: "open" }, on), benefitsOverview(user.id, on), listTrackers(user.id, on), listConnections(user.id), listTransactions(user.id, { from: addDays(on, -29), to: on }), rewardInsights(user.id, on), weeklyInsights(user.id, weekOffset, on), activity(user.id, addDays(on, -20), on, { skipBetter: true }),
   ]);
 
   if (wallet.length === 0) {
     return (
       <>
+        <HomeTabs />
         <section className="hero overflow-hidden rounded-3xl p-7 sm:p-10">
           <div className="grid items-center gap-8 lg:grid-cols-[1.2fr_1fr]">
             <div>
@@ -67,6 +72,7 @@ export default async function Dashboard() {
   const unhealthy = connections.filter((c) => c.health === "error" || c.health === "reauth_required" || c.health === "stale");
   const hasSim = wallet.some((w) => w.uc.dataSource === "sandbox");
   const byId = new Map(wallet.map((w) => [w.uc.id, w]));
+  const recent = recentActivity.rows.filter((r) => r.kind !== "payment").slice(0, 5);
 
   // Hero: rewards earned this year from purchases on file; without purchases, fall back to balances or credits.
   const year = on.slice(0, 4);
@@ -90,6 +96,7 @@ export default async function Dashboard() {
 
   return (
     <>
+      <HomeTabs />
       <section className="hero rise overflow-hidden rounded-3xl p-6 sm:p-8">
         <div className="grid items-center gap-6 lg:grid-cols-[1.35fr_1fr]">
           <div className="min-w-0">
@@ -143,6 +150,21 @@ export default async function Dashboard() {
         <Stat icon={<Tag className="h-4 w-4" />} label="Open offers" value={offers.length} sub={`${offers.filter((o) => o.state === "activated").length} activated`} />
       </div>
 
+      <div className="mt-6 grid gap-6 lg:grid-cols-2">
+        <WeeklyCard w={weekly} />
+        <Panel title={<span className="flex items-center gap-2"><Receipt className="h-4 w-4 text-accent" /> Recent transactions</span>} actions={<Link href="/transactions" className="link text-sm">View all</Link>}>
+          {recent.length === 0 ? <p className="text-sm text-muted">No transactions yet.</p> : (
+            <ul className="divide-y divide-line">{recent.map((r) => (
+              <li key={r.id} className="flex items-center gap-3 py-2.5">
+                <MerchantAvatar name={r.merchant} />
+                <div className="min-w-0 flex-1"><div className="truncate font-medium">{r.merchant}</div><div className="truncate text-[12.5px] text-muted"><span className="num">{r.last4 ?? "••••"}</span> · {r.cardName}</div></div>
+                <div className="shrink-0 text-right"><div className={`num font-semibold ${r.amountCents < 0 ? "text-good" : ""}`}>{r.amountCents < 0 ? `−${money(-r.amountCents)}` : money(r.amountCents)}</div>{r.priced && <span className="num rounded-full bg-good-soft px-1.5 text-[11.5px] font-bold text-good">{r.priced.ratePct.toFixed(r.priced.ratePct % 1 ? 1 : 0)}%</span>}</div>
+              </li>))}
+            </ul>
+          )}
+        </Panel>
+      </div>
+
       <Panel title="Your best card by category" sub="On a $100 purchase, with your valuations and activated offers." className="mt-6" actions={<Link href="/recommend" className="link text-sm">Check any store</Link>}>
         <ul className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-4">
           {best.map(({ category, top }) => {
@@ -186,7 +208,10 @@ export default async function Dashboard() {
             <Panel title={<span className="flex items-center gap-2"><Gift className="h-4 w-4 text-good" /> Credits to use</span>} actions={<Link href="/benefits" className="link text-sm">All</Link>}>
               {credits.length === 0 ? <p className="text-sm text-muted">Nothing waiting. Credits needing enrollment or an open date are under Benefits.</p> : (
                 <ul className="space-y-3">{credits.slice(0, 3).map((b) => (
-                  <li key={b.item.uc.id + b.benefit.key} className="flex items-center gap-3"><CategoryIcon id={b.benefit.category} /><div className="min-w-0 flex-1"><div className="truncate font-medium">{b.benefit.name}</div><div className="text-[13px] text-muted">{b.item.displayName} · resets {inDays(b.status.daysLeft)}</div></div><div className="num font-semibold text-good">{money0(b.status.remainingCents)}</div></li>))}
+                  <li key={b.item.uc.id + b.benefit.key}>
+                    <div className="flex items-center gap-3"><CategoryIcon id={b.benefit.category} /><div className="min-w-0 flex-1"><div className="truncate font-medium">{b.benefit.name}</div><div className="text-[13px] text-muted">{b.item.displayName} · resets {inDays(b.status.daysLeft)}</div></div><div className="num font-semibold text-good">{money0(b.status.remainingCents)} left</div></div>
+                    {(b.status.amountCents ?? 0) > 0 && <div className="mt-1.5 pl-12"><Progress pct={(b.status.usedCents / b.status.amountCents!) * 100} tone="good" label={`${b.benefit.name} used`} /><div className="num mt-0.5 text-[12px] text-muted">{money0(b.status.usedCents)} of {money0(b.status.amountCents)} used</div></div>}
+                  </li>))}
                 </ul>
               )}
             </Panel>
